@@ -1,109 +1,89 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layouts } from '../atlas-layouts.js';
-import {
-  compile,
-  illuminate,
-  vectors,
-  reflected,
-  surfaceOf,
-  allSolutions,
-  distance,
-} from '../atlas-optics.js';
-import { reflect, radians } from '../optics.js';
-
-test('all dial detents reflect at the same angle as the classic continuous ray tracer', () => {
-  for (let h = 0; h < 8; h++)
-    for (let s = 0; s < 8; s++) {
-      const incident = { x: Math.cos(radians(h * 45)), y: Math.sin(radians(h * 45)) };
-      const actual = reflect(incident, s * 22.5);
-      const [dx, dy] = vectors[reflected(h, s)],
-        length = Math.hypot(dx, dy);
-      assert.ok(Math.hypot(actual.x - dx / length, actual.y - dy / length) < 1e-10);
-    }
-});
+import { compile, illuminate, surfaceOf } from '../atlas-optics.js';
 
 for (const [i, layout] of layouts.entries()) {
-  test(`chamber ${i + 1} has a unique legal solution at exactly ${layout.par} turns`, () => {
+  test('chamber ' + (i + 1) + ' has a playable solution at slider precision', () => {
     const board = compile(layout),
-      solutions = allSolutions(board);
-    assert.equal(solutions.length, 1);
-    assert.deepEqual(solutions, layout.solutions);
-    assert.equal(distance(board.start, solutions[0]), board.par);
-    assert.equal(board.par, 2 + i);
-    assert.equal(illuminate(board, board.start).solved, false);
-    const win = illuminate(board, solutions[0]);
-    assert.ok(win.solved);
-    const hit = new Set(win.lines.map((l) => l.hit.index));
-    for (const [j, p] of board.pieces.entries()) {
-      assert.ok(
-        Number.isInteger(p.x) && p.x >= 0 && p.x < 10 && Number.isInteger(p.y) && p.y >= 0 && p.y < 7,
-      );
-      if (Number.isInteger(p.group)) {
-        assert.ok(p.group >= 0 && p.group < board.start.length);
-        assert.ok(hit.has(j), 'every movable optic participates');
-      }
+      offsets = [...layout.start];
+    assert.ok(!illuminate(board, offsets).solved);
+    for (const p of board.pieces) {
+      if (p.group === undefined) continue;
+      offsets[p.group] = (Math.round(p.angle * 10) / 10 - p.angle) * (p.gear ?? 1);
     }
-    assert.equal(new Set(board.pieces.map((p) => [p.x, p.y].join())).size, board.pieces.length);
-    // Validate nearest hits independently by projection onto each continuous ray.
-    for (const [j, p] of board.pieces.entries())
-      for (const [h, [dx, dy]] of vectors.entries()) {
-        const forward = board.pieces
-          .map((q, k) => ({ k, x: q.x - p.x, y: q.y - p.y }))
-          .filter((q) => q.x * dy === q.y * dx && q.x * dx + q.y * dy > 0)
-          .sort((a, b) => (a.x - b.x) * dx + (a.y - b.y) * dy);
-        assert.equal(board.rays[j][h].index, forward[0]?.k ?? -1);
-      }
+    const win = illuminate(board, offsets);
+    assert.ok(win.solved);
+    assert.ok(
+      board.pieces.filter((p) => p.kind === 'receiver').every((p) => ['amber', 'blue'].includes(p.band)),
+    );
+    const hits = new Set(win.lines.map((l) => l.hit.index));
+    board.pieces.forEach((p, j) => {
+      if (p.group !== undefined) assert.ok(hits.has(j), 'designed path uses each movable optic');
+    });
   });
 }
-test('parallel split rays terminate, and returns to a splitter do not hide a live branch', () => {
-  // At (2,2) the westbound return from the mirror reflects north to the second receiver.
-  const b = compile({
+test('off-center impacts and arbitrary angles obey equal incidence and reflection', () => {
+  const board = compile({
     pieces: [
-      { kind: 'source', x: 0, y: 2, heading: 0 },
-      { kind: 'splitter', x: 2, y: 2, angle: 2 },
-      { kind: 'mirror', x: 4, y: 2, group: 0, angle: 4 },
-      { kind: 'receiver', x: 2, y: 4 },
-      { kind: 'receiver', x: 2, y: 0 },
+      { kind: 'source', x: 0, y: 2.05, heading: 0 },
+      { kind: 'mirror', x: 3, y: 2, angle: 24.37, group: 0 },
     ],
-    start: [0],
   });
-  assert.equal(illuminate(b, [0]).lit.size, 2);
-  assert.equal(illuminate(b, [1]).lit.size, 1);
-  b.pieces[1].angle = 0;
-  assert.ok(illuminate(b, [0]).lines.length <= b.pieces.length * 8);
+  for (const offset of [0, 0.1, 1.24, 3.51, 9.98]) {
+    const { lines } = illuminate(board, [offset]);
+    assert.equal(lines.length, 2);
+    const { from, hit } = lines[1];
+    const angle = (Math.atan2(hit.y - from.y, hit.x - from.x) * 180) / Math.PI;
+    assert.ok(Math.abs(angle - 2 * (24.37 + offset)) < 1e-8);
+    assert.ok(from.x > 3 && Math.abs(from.y - 2.05) < 1e-9);
+    assert.deepEqual(from, lines[0].hit);
+  }
 });
-test('a trapped branch terminates while independently lit objectives count', () => {
-  // The splitter lies in a square mirror loop. One transmitted branch exits it.
-  const b = compile({
-    pieces: [
-      { kind: 'source', x: 3, y: 0, heading: 2 },
-      { kind: 'splitter', x: 3, y: 2, angle: 2 },
-      { kind: 'mirror', x: 5, y: 2, angle: 2, group: 0 },
-      { kind: 'mirror', x: 5, y: 4, angle: 6, group: 1 },
-      { kind: 'mirror', x: 1, y: 4, angle: 2, group: 2 },
-      { kind: 'mirror', x: 1, y: 2, angle: 6, group: 3 },
-      { kind: 'receiver', x: 3, y: 5 },
-    ],
-    start: [0, 0, 0, 0],
-  });
-  const result = illuminate(b, b.start);
-  assert.ok(result.solved);
-  assert.ok(result.lines.length < b.pieces.length * 8);
-  assert.equal(new Set(result.lines.map((l) => l.from + ',' + l.heading)).size, result.lines.length);
+test('a receiver checks the incident band and a nearer stop absorbs the ray', () => {
+  const pieces = [
+    { kind: 'source', x: 0, y: 2, heading: 0 },
+    { kind: 'splitter', x: 2, y: 2, angle: 45, prism: true },
+    { kind: 'receiver', x: 4, y: 2, band: 'amber' },
+    { kind: 'receiver', x: 2, y: 5, band: 'blue' },
+  ];
+  assert.ok(illuminate(compile({ pieces }), []).solved);
+  pieces[2].band = 'blue';
+  assert.deepEqual([...illuminate(compile({ pieces }), []).lit], [3]);
+  pieces[2].band = 'amber';
+  pieces.push({ kind: 'stop', x: 3, y: 2 });
+  assert.deepEqual([...illuminate(compile({ pieces }), []).lit], [3]);
 });
-test('inverted shafts rotate opposite ways; splitters retain their transmitted ray', () => {
-  const minus = { kind: 'mirror', group: 0, angle: 1, gear: -1 };
-  const plus = { kind: 'splitter', group: 0, angle: 1 };
-  assert.equal(surfaceOf(minus, [1]), 7);
-  assert.equal(surfaceOf(plus, [1]), 3);
-  const b = compile({
-    pieces: [
-      { kind: 'source', x: 0, y: 2, heading: 0 },
-      { ...plus, x: 2, y: 2 },
-      { kind: 'receiver', x: 5, y: 2 },
-    ],
-    start: [0],
-  });
-  for (let n = 0; n < 4; n++) assert.ok(illuminate(b, [n]).solved);
+test('opposed gears preserve fractional rotation', () => {
+  assert.equal(surfaceOf({ angle: 23, group: 0, gear: -1 }, [2.75]), 20.25);
+  assert.equal(surfaceOf({ angle: 23, group: 0 }, [2.75]), 25.75);
+});
+test('a circulating branch terminates and the other branch reaches its receiver', () => {
+  const pieces = [
+    { kind: 'source', x: 3, y: 0, heading: 2 },
+    { kind: 'splitter', x: 3, y: 2, angle: 45 },
+    { kind: 'mirror', x: 5, y: 2, angle: 45 },
+    { kind: 'mirror', x: 5, y: 4, angle: 135 },
+    { kind: 'mirror', x: 1, y: 4, angle: 45 },
+    { kind: 'mirror', x: 1, y: 2, angle: 135 },
+    { kind: 'receiver', x: 3, y: 5 },
+  ];
+  const result = illuminate(compile({ pieces }), []);
+  assert.ok(result.solved && result.lines.length < 20);
+});
+test('arbitrary free-angle traces stay bounded and finite', () => {
+  let seed = 12117;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  for (const layout of layouts) {
+    const board = compile(layout);
+    for (let i = 0; i < 200; i++) {
+      const { lines } = illuminate(
+        board,
+        layout.start.map(() => random() * 180),
+      );
+      assert.ok(lines.length <= 256);
+      for (const { hit } of lines)
+        assert.ok(hit.x >= -0.500001 && hit.x <= 9.500001 && hit.y >= -0.500001 && hit.y <= 6.500001);
+    }
+  }
 });

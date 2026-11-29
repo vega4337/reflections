@@ -8,24 +8,17 @@ With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.
 
 ## The Meridian Atlas
 
-Tap a mirror to turn it clockwise by 45°. Shift-click turns it counterclockwise. A focused optic also accepts the arrow keys. To inspect a mirror without moving it, select its coordinate beside the angle dial. A turn of a shared shaft counts as one move regardless of the number of pieces attached to it.
+Drag the end of a mirror or movable splitter to aim it. Its surface and the reflected beam move continuously on mouse and touch. Reach farther from the pivot for a finer angular adjustment, or drag sideways from the center. A tap selects an optic. The angle slider supports tenths of a degree. Arrow keys and the two buttons nudge by 1°, and Shift + arrow nudges by 5°.
 
-| Chambers | What changes | Shortest solutions |
-| --- | --- | --- |
-| 1–3 | Trace a single beam, pass through a relay, and fold a path through three mirrors. | 2–4 turns |
-| 4–6 | Split the beam between two receivers and learn to steer linked mirrors. | 5–7 turns |
-| 7–9 | Hold several branches at once and account for reversed gearing. | 8–10 turns |
-| 10–12 | Rotate splitters, couple a splitter to a mirror, then steer two splitters on one shaft. | 11–13 turns |
+The opening chamber starts with two live beams. Send amber to the sun and blue to the crescent. Chamber two introduces a pass-through relay. Chamber three adds a counter-rotating mirror pair. Later chambers combine stops, multiple branches, reversed shafts and steerable splitters. The finale requires three receivers and a relay to stay lit at once.
 
-Undo rewinds a turn. Reset restores the opening angles. A hint identifies one shortest-path move from the current position and leaves the turn to you. The chamber chart and atlas allow free selection. Each chamber remembers its current position and best score in local storage.
+One uninterrupted drag counts as one adjustment. Undo restores the previous angle, including any linked optics. Hints name a surface angle on a verified route. The atlas accepts any alignment that lights all targets. It saves your position and best adjustment count on this device. Existing preview saves migrate for the nine chambers whose layouts carry over.
 
 ### Optics and verification
 
-The chart uses eight ray headings and mirror surfaces at multiples of 22.5°. A shaft has four positions, separated by 45°. In these units the reflected heading is `(surfaceIndex - incidentHeading) mod 8`, the discrete form of equal incidence and reflection angles. Each turn swings the reflected beam by 90°. A splitter follows the same rule on one branch and transmits the other straight through.
+The continuous tracer reuses the classic game's reflection and intersection functions. It follows rays from their actual impact points to a finite silver surface, the edge of a relay or stop, a receiver, or the chart boundary. At the first prism the transmitted branch is amber and the reflected branch is blue. Subsequent splitters preserve the incident color. The tracer tracks position, direction, last optic, and spectral band to terminate repeated paths. A segment budget bounds near-parallel cavities.
 
-`atlas-optics.js` precomputes the nearest object or board edge on each ray. During play, it traces the directed network from the source and processes each outgoing ray just once. Cycles and merging branches therefore terminate. Every receiver and pass-through relay must be lit in the same trace.
-
-The catalog in `atlas-layouts.js` is fixed. Tests enumerate all **350,880 shaft configurations** across its twelve chambers, verify that each chamber has exactly one winning configuration, and cross-check every reflection direction against the classic continuous ray tracer. Shaft moves are independent and reversible, so the sum of the shortest quarter-turn distances on the four-position shafts gives the exact minimum input count. Par rises by one at each chamber. The finale has eleven mirrors, two rotatable splitters, nine shafts, and four simultaneous objectives.
+Every chamber has a tested solution reachable at slider precision. Tests also cover off-center impacts, fractional shaft gearing, spectral filters, occlusion, cycles and 2,400 randomized free-angle configurations. Continuous aiming admits a range of valid winning angles. The adjustment count records how the player arrived there.
 
 ## Classic Lab
 

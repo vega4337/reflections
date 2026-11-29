@@ -1,22 +1,23 @@
 import { layouts } from './atlas-layouts.js';
-import { compile, illuminate, surfaceOf, mod, distance } from './atlas-optics.js';
-import { backdrop, glyph, boardPiece, coord, shaftLines, beamArt, dialArt } from './atlas-art.js';
+import { compile, illuminate, surfaceOf } from './atlas-optics.js';
+import { normalizeAngle } from './optics.js';
+import { px, py, backdrop, glyph, boardPiece, coord, shaftLines, beamArt, dialArt } from './atlas-art.js';
 
 const catalog = [
   [
     'First bearing',
     'Catch the light',
-    'Tap a silver mirror to turn it 45°. Guide the gold beam into the copper star receiver.',
+    'Drag each mirror by its tip. Aim the amber beam at the sun and the blue beam at the crescent. Both must glow together.',
   ],
   [
     'The lantern eye',
     'Through the relay',
-    'Pass through the hollow diamond on your way to the receiver. The relay lets light continue straight.',
+    'Steer the source into the prism, then fold its two branches past the stops. Keep the hollow relay and both receivers lit.',
   ],
   [
-    'High arc',
-    'Plot the return',
-    'Three mirrors fold a single ray across the chart. Try tracing back from the receiver to find the last turn.',
+    'Counterweight',
+    'Balance the pair',
+    'Two mirrors share a shaft. Turn one and its partner turns the other way. Find the angle that serves both branches.',
   ],
   [
     'Binary star',
@@ -51,7 +52,7 @@ const catalog = [
   [
     'Occultation',
     'Work past the stops',
-    'The splitter with a turning ring can rotate. Its transmitted ray stays on course while its reflected branch swings through 90°.',
+    'The splitter with a turning ring can rotate. Its transmitted ray stays on course while its reflected branch follows the dial.',
   ],
   [
     'Syzygy',
@@ -68,10 +69,24 @@ const chapters = ['First light', 'Divided light', 'Orbital mechanics', 'Deep sky
 const boardList = layouts.map(compile);
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
-const storageKey = 'reflections-meridian-atlas-v1';
+const storageKey = 'reflections-meridian-atlas-v2';
 let saved = { index: 0, logs: {}, bests: {} };
 try {
-  const raw = JSON.parse(localStorage.getItem(storageKey));
+  let raw = JSON.parse(localStorage.getItem(storageKey));
+  if (!raw) {
+    const old = JSON.parse(localStorage.getItem('reflections-meridian-atlas-v1'));
+    if (old) {
+      raw = { index: old.index, logs: {}, bests: {} };
+      // The opening three plates have new optics. Later layouts retain their shafts.
+      for (let i = 3; i < boardList.length; i++) {
+        if (Array.isArray(old.logs?.[i]))
+          raw.logs[i] = old.logs[i]
+            .filter((m) => Array.isArray(m) && [1, -1].includes(m[1]))
+            .map(([g, d]) => [g, 45 * d]);
+        if (Number.isInteger(old.bests?.[i])) raw.bests[i] = old.bests[i];
+      }
+    }
+  }
   if (raw && Number.isInteger(raw.index) && boardList[raw.index]) {
     const record = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
     saved = { index: raw.index, logs: record(raw.logs), bests: record(raw.bests) };
@@ -79,7 +94,16 @@ try {
 } catch {
   /* Storage is optional. */
 }
-let index, board, turns, history, selected, trace;
+let index,
+  board,
+  turns,
+  history,
+  selected,
+  trace,
+  gesture = null;
+const tenth = (value) => Math.round(value * 10) / 10;
+const displayedAngle = (value) => tenth(normalizeAngle(value)) % 180;
+let frame = 0;
 function save() {
   saved.index = index;
   saved.logs[index] = history;
@@ -91,10 +115,9 @@ function save() {
 }
 function best(i) {
   const n = saved.bests[i];
-  return Number.isInteger(n) && n >= boardList[i].par ? n : null;
+  return Number.isInteger(n) && n > 0 ? n : null;
 }
 const controlIndices = () => board.pieces.flatMap((p, i) => (Number.isInteger(p.group) ? [i] : []));
-const directionName = (d) => (d > 0 ? 'clockwise' : 'counterclockwise');
 function note(text) {
   $('note').textContent = text;
 }
@@ -103,6 +126,7 @@ function showAtlas() {
   $('atlasDialog').showModal();
 }
 function load(i) {
+  finish(true);
   index = i;
   board = boardList[i];
   turns = [...board.start];
@@ -114,10 +138,11 @@ function load(i) {
           Number.isInteger(m[0]) &&
           m[0] >= 0 &&
           m[0] < turns.length &&
-          [1, -1].includes(m[1]),
+          Number.isFinite(m[1]) &&
+          Math.abs(m[1]) <= 180,
       )
     : [];
-  for (const [g, d] of history) turns[g] = mod(turns[g] + d, 4);
+  for (const [g, d] of history) turns[g] = normalizeAngle(turns[g] + d);
   selected = controlIndices()[0];
   const [name, title, brief] = catalog[i];
   $('chamberTag').textContent = 'Chamber ' + pad(i + 1);
@@ -127,28 +152,30 @@ function load(i) {
   $('briefTitle').textContent = title;
   $('brief').textContent = brief;
   $('footerPlate').textContent = 'Plate ' + pad(i + 1) + ' of ' + pad(boardList.length);
-  $('par').textContent = board.par;
+  $('goalCount').textContent = board.goals.length;
   $('selector').innerHTML = controlIndices()
     .map(
       (j) =>
         `<button data-select="${j}" aria-label="Select ${board.pieces[j].kind} ${coord(board.pieces[j])}">${coord(board.pieces[j])}</button>`,
     )
     .join('');
-  const names = {
-    source: 'Source',
-    mirror: 'Mirror',
-    receiver: 'Receiver',
-    stop: 'Stop',
-    splitter: 'Splitter',
-    relay: 'Relay',
-  };
+  const key = new Map();
+  for (const p of board.pieces) {
+    const label = p.prism
+      ? 'Color prism'
+      : p.band === 'amber'
+        ? 'Amber sun'
+        : p.band === 'blue'
+          ? 'Blue crescent'
+          : p.kind[0].toUpperCase() + p.kind.slice(1);
+    key.set(label, p);
+  }
   $('legend').innerHTML =
     '<span class="legend-title">Plate key</span>' +
-    Object.entries(names)
-      .filter(([kind]) => board.pieces.some((p) => p.kind === kind))
+    [...key]
       .map(
-        ([kind, label]) =>
-          `<span><svg viewBox="-23 -23 46 46" aria-hidden="true">${glyph({ kind, heading: 0 }, kind === 'mirror' ? -35 : 0)}</svg>${label}</span>`,
+        ([label, p]) =>
+          `<span><svg viewBox="-23 -23 46 46" aria-hidden="true">${glyph(p, p.kind === 'mirror' ? -35 : 0)}</svg>${label}</span>`,
       )
       .join('');
   render();
@@ -158,28 +185,33 @@ function load(i) {
     trace.solved
       ? 'Chamber recorded. Inspect the path or continue.'
       : i === 0
-        ? 'Start at the gold source on the left.'
+        ? 'Drag a mirror tip to aim. Tap its center to select it.'
         : history.length
           ? 'Your light path has been restored.'
           : 'Select a coordinate to inspect its mirror.',
   );
 }
 function render() {
+  if (frame) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
   trace = illuminate(board, turns);
   const focused = document.activeElement?.closest('[data-piece]')?.dataset.piece;
-  $('light').innerHTML = beamArt(board, trace.lines);
+  $('light').innerHTML = beamArt(trace.lines);
   $('links').innerHTML = shaftLines(board, selected);
   $('pieces').innerHTML = board.pieces
-    .map((p, i) => boardPiece(p, i, board, turns, trace, selected))
+    .map((p, i) => boardPiece(p, i, board, turns, trace, selected, gesture?.i === i))
     .join('');
   if (focused !== undefined)
     $('pieces').querySelector(`[data-piece="${focused}"]`)?.focus({ preventScroll: true });
   const p = board.pieces[selected],
-    angle = surfaceOf(p, turns) * 22.5;
+    angle = surfaceOf(p, turns);
   $('coord').textContent = coord(p);
-  $('angle').textContent = angle + '°';
+  $('angle').textContent = tenth(displayedAngle(angle)) + '°';
+  $('aim').value = displayedAngle(angle);
   $('dial').innerHTML = dialArt(angle, p.kind);
-  controlTitle.textContent = p.kind === 'splitter' ? 'Splitter control' : 'Mirror control';
+  $('controlTitle').textContent = p.kind === 'splitter' ? 'Splitter control' : 'Mirror control';
   for (const button of $('selector').children)
     button.setAttribute('aria-pressed', Number(button.dataset.select) === selected);
   $('moves').textContent = history.length;
@@ -191,7 +223,7 @@ function render() {
   );
   $('undo').disabled = history.length === 0;
   $('restart').disabled = history.length === 0;
-  $('left').disabled = $('right').disabled = trace.solved;
+  $('aim').disabled = $('left').disabled = $('right').disabled = trace.solved && !gesture;
   $('hint').innerHTML = trace.solved ? 'Continue →' : '<span class="hint-star">✧</span> Hint';
 }
 function renderChart() {
@@ -217,22 +249,42 @@ function renderChart() {
     .map(
       ([name], i) =>
         (i % 3 === 0 ? `<h3>${chapters[i / 3]}</h3>` : '') +
-        `<button data-chamber="${i}" ${i === index ? 'aria-current="step"' : ''}><span>${pad(i + 1)}</span>${name}<b aria-label="${best(i) === null ? 'Unsolved' : 'Completed'}">${best(i) === null ? '' : best(i) === boardList[i].par ? '✦' : '✓'}</b></button>`,
+        `<button data-chamber="${i}" ${i === index ? 'aria-current="step"' : ''}><span>${pad(i + 1)}</span>${name}<b aria-label="${best(i) === null ? 'Unsolved' : 'Completed'}">${best(i) === null ? '' : '✦'}</b></button>`,
     )
     .join('');
 }
-function turn(i, physical) {
-  if (trace.solved) return;
+function begin(kind, i) {
+  if (gesture || trace.solved) return false;
   selected = i;
-  const p = board.pieces[i],
-    d = physical * (p.gear ?? 1);
-  turns[p.group] = mod(turns[p.group] + d, 4);
-  history.push([p.group, d]);
+  const group = board.pieces[i].group;
+  gesture = { kind, group, start: turns[group], i };
+  return true;
+}
+function aim(surface) {
+  const p = board.pieces[gesture.i];
+  turns[p.group] = normalizeAngle((surface - p.angle) * (p.gear ?? 1));
+  if (gesture.kind === 'board') {
+    if (!frame) frame = requestAnimationFrame(render);
+  } else render();
+}
+function finish(cancel = false) {
+  if (!gesture) return;
+  const move = gesture;
+  gesture = null;
+  if (move.pointerId !== undefined && $('sky').hasPointerCapture(move.pointerId))
+    $('sky').releasePointerCapture(move.pointerId);
+  if (cancel) turns[move.group] = move.start;
+  const delta = normalizeAngle(turns[move.group] - move.start + 90) - 90;
+  if (Math.abs(delta) < 1e-7) {
+    render();
+    return;
+  }
+  history.push([move.group, delta]);
   render();
   note(
-    coord(p) +
-      ' turned ' +
-      directionName(physical) +
+    coord(board.pieces[move.i]) +
+      ' aligned to ' +
+      $('angle').textContent +
       '. ' +
       trace.lit.size +
       ' of ' +
@@ -251,20 +303,19 @@ function turn(i, physical) {
       catalog[index][0] +
       ' is aligned in ' +
       history.length +
-      ' turns. ' +
-      (history.length === board.par
-        ? 'You found the shortest possible path.'
-        : 'The shortest solution takes ' + board.par + ' turns.');
+      (history.length === 1 ? ' adjustment.' : ' adjustments.') +
+      ' All receivers and relays are lit.';
     $('next').textContent = index === boardList.length - 1 ? 'Open chamber atlas →' : 'Next chamber →';
     $('winDialog').showModal();
   }
   save();
 }
 function undo() {
+  finish(true);
   const move = history.pop();
   if (!move) return;
   const [g, d] = move;
-  turns[g] = mod(turns[g] - d, 4);
+  turns[g] = normalizeAngle(turns[g] - d);
   render();
   save();
   note('Last turn undone.');
@@ -275,21 +326,20 @@ function next() {
   else load(index + 1);
 }
 function hint() {
+  if (gesture) return;
   if (trace.solved) {
     next();
     return;
   }
-  const answer = board.solutions.reduce((a, b) => (distance(turns, a) <= distance(turns, b) ? a : b));
-  // Prefer a mirror that the current beam actually hits.
   const reached = trace.lines.map((l) => l.hit.index).filter((i) => Number.isInteger(board.pieces[i]?.group));
-  selected = [...reached, ...controlIndices()].find(
-    (i) => turns[board.pieces[i].group] !== answer[board.pieces[i].group],
-  );
-  const p = board.pieces[selected],
-    delta = mod(answer[p.group] - turns[p.group], 4);
-  const physical = (delta === 3 ? -1 : 1) * (p.gear ?? 1);
+  // Hints name one angle on the designed route. Off-center solutions are also valid.
+  const candidates = [...new Set([...reached, ...controlIndices()])];
+  const error = (i) => Math.abs(normalizeAngle(turns[board.pieces[i].group] + 90) - 90);
+  selected =
+    candidates.find((i) => error(i) > 0.06) ?? candidates.reduce((a, b) => (error(a) > error(b) ? a : b));
+  const p = board.pieces[selected];
   render();
-  note('Turn ' + coord(p) + ' one step ' + directionName(physical) + '.');
+  note('Aim ' + coord(p) + ' at ' + tenth(displayedAngle(p.angle)) + '°. Follow its outgoing light.');
 }
 function inspect(i) {
   selected = i;
@@ -306,27 +356,91 @@ function inspect(i) {
       : coord(p) + ' turns independently.',
   );
 }
-$('pieces').addEventListener('click', (e) => {
+const sky = $('sky');
+function pointer(e) {
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(sky.getScreenCTM().inverse());
+}
+sky.addEventListener('pointerdown', (e) => {
   const node = e.target.closest('[data-piece]');
-  if (!node) return;
+  if (!node || gesture || !e.isPrimary || e.button !== 0) return;
+  e.preventDefault();
   const i = Number(node.dataset.piece);
-  if (trace.solved) inspect(i);
-  else turn(i, e.shiftKey ? -1 : 1);
+  inspect(i);
+  $('pieces')
+    .querySelector('[data-piece="' + i + '"]')
+    .focus({ preventScroll: true });
+  if (!begin('board', i)) return;
+  const p = board.pieces[i],
+    pt = pointer(e),
+    dx = pt.x - px(p.x),
+    dy = pt.y - py(p.y);
+  Object.assign(gesture, {
+    pointerId: e.pointerId,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    hub: Math.hypot(dx, dy) < 11,
+    phase: Math.atan2(dy, dx),
+    surface: surfaceOf(p, turns),
+    moved: false,
+  });
+  sky.setPointerCapture(e.pointerId);
 });
+function drag(e) {
+  if (gesture?.kind !== 'board' || e.pointerId !== gesture.pointerId) return;
+  const dx = e.clientX - gesture.clientX,
+    dy = e.clientY - gesture.clientY;
+  if (!gesture.moved && Math.hypot(dx, dy) < 2) return;
+  gesture.moved = true;
+  const p = board.pieces[gesture.i],
+    pt = pointer(e);
+  const x = pt.x - px(p.x),
+    y = pt.y - py(p.y);
+  if (!gesture.hub && Math.hypot(x, y) < 6) return;
+  const delta = gesture.hub ? dx * 0.5 : ((Math.atan2(y, x) - gesture.phase) * 180) / Math.PI;
+  aim(gesture.surface + delta);
+}
+sky.addEventListener('pointermove', drag);
+sky.addEventListener('pointerup', (e) => {
+  if (gesture?.kind === 'board' && gesture.pointerId === e.pointerId) {
+    drag(e);
+    finish();
+  }
+});
+for (const type of ['pointercancel', 'lostpointercapture'])
+  sky.addEventListener(type, (e) => {
+    if (gesture?.pointerId === e.pointerId) finish(true);
+  });
+window.addEventListener('blur', () => finish(true));
+function nudge(i, degrees) {
+  if (begin('nudge', i)) {
+    aim(surfaceOf(board.pieces[i], turns) + degrees);
+    finish();
+  }
+}
 $('pieces').addEventListener('keydown', (e) => {
   const node = e.target.closest('[data-piece]');
   if (!node || !['Enter', ' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault();
   const i = Number(node.dataset.piece);
-  if (trace.solved) inspect(i);
-  else turn(i, e.key === 'ArrowLeft' || e.shiftKey ? -1 : 1);
+  if (e.key === 'Enter' || e.key === ' ') inspect(i);
+  else nudge(i, (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : 1));
 });
 $('selector').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-select]');
-  if (btn) inspect(Number(btn.dataset.select));
+  const button = e.target.closest('[data-select]');
+  if (button && !gesture) inspect(Number(button.dataset.select));
 });
-$('left').onclick = () => turn(selected, -1);
-$('right').onclick = () => turn(selected, 1);
+$('aim').addEventListener('input', (e) => {
+  const value = Number(e.target.value);
+  if (gesture?.kind === 'slider' || begin('slider', selected)) aim(value);
+});
+$('aim').addEventListener('change', () => {
+  if (gesture?.kind === 'slider') finish();
+});
+$('aim').addEventListener('pointercancel', () => {
+  if (gesture?.kind === 'slider') finish(true);
+});
+$('left').onclick = () => nudge(selected, -1);
+$('right').onclick = () => nudge(selected, 1);
 $('undo').onclick = undo;
 $('restart').onclick = () => {
   saved.logs[index] = [];

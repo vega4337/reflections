@@ -30,7 +30,7 @@
           <radialGradient id="lampHalo"><stop stop-color="#ffd58f" stop-opacity=".22"/><stop offset="1" stop-color="#ffc882" stop-opacity="0"/></radialGradient>
           <linearGradient id="silver" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#e7fff0"/><stop offset=".45" stop-color="#c2eada"/><stop offset=".5" stop-color="#7cafa5"/><stop offset="1" stop-color="#497971"/></linearGradient>
           <pattern id="engrave" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0v5" stroke="#779294" stroke-opacity=".45" stroke-width="1.4"/></pattern>
-          <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
+          <filter id="bloom" x="0" y="0" width="768" height="550" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
           <clipPath id="plate"><rect x="24" y="23" width="720" height="504"/></clipPath>
         </defs>
         <rect width="768" height="550" fill="url(#night)"/>
@@ -43,22 +43,23 @@
       <div class="panel-section brief"><p class="overline" id="chapter"></p><h2 id="briefTitle"></h2><p id="brief"></p></div>
       <div class="panel-section"><div class="instrument-label"><h3 id="controlTitle">Mirror control</h3><span id="coord"></span></div>
         <div class="dial-row"><svg id="dial" viewBox="0 0 116 78" aria-hidden="true"></svg><div><output id="angle"></output><small>Surface angle</small></div></div>
-        <div class="rotation"><button id="left" aria-label="Turn selected optic 45 degrees counterclockwise">↶ &nbsp;−45°</button><button id="right" aria-label="Turn selected optic 45 degrees clockwise">+45° &nbsp;↷</button></div>
+        <input id="aim" type="range" min="0" max="179.9" step="0.1" aria-label="Mirror surface angle in degrees">
+        <div class="rotation"><button id="left" aria-label="Turn selected optic 1 degree counterclockwise">↶ &nbsp;−1°</button><button id="right" aria-label="Turn selected optic 1 degree clockwise">+1° &nbsp;↷</button></div>
         <div id="selector" aria-label="Select optic by coordinate"></div>
       </div>
-      <div class="panel-section log"><h3>Observation log</h3><div class="metrics"><div><b id="moves">0</b><small>Turns</small></div><div><b id="par"></b><small>Par</small></div><div><b id="best"></b><small>Best</small></div></div><p id="note" role="status"></p></div>
+      <div class="panel-section log"><h3>Observation log</h3><div class="metrics"><div><b id="moves">0</b><small>Adjustments</small></div><div><b id="goalCount"></b><small>Targets</small></div><div><b id="best"></b><small>Best</small></div></div><p id="note" role="status"></p></div>
     </aside>
   </div>
   <div class="legend" id="legend" aria-label="Board key"></div>
   <footer><span>Meridian Observatory</span><span id="footerPlate"></span></footer>
 </main>
 <dialog id="atlasDialog" aria-labelledby="atlasTitle"><div class="modal-top"><p class="overline">The Meridian Atlas</p><button class="close" aria-label="Close chamber atlas">×</button></div><h2 id="atlasTitle">Chamber atlas</h2><div id="atlasList"></div><a class="archive" href="classic.html">Explore the 38 classic experiments ↗</a></dialog>
-<dialog id="guideDialog" aria-labelledby="guideTitle"><div class="modal-top"><p class="overline">Observer’s handbook</p><button class="close" aria-label="Close field guide">×</button></div><h2 id="guideTitle">Field guide</h2><p>Light every receiver and pass through every relay on the same turn. The board updates as you work.</p><dl>
-<dt>Turning a mirror</dt><dd>Tap a mirror to turn it clockwise. Shift-click turns it back. You can also select its map coordinate below the angle dial and use the two rotation buttons. On a focused mirror use ← and →.</dd>
-<dt>Reading a reflection</dt><dd>A mirror turns in 45° steps. Its reflected beam swings through 90° each time. A ray traveling along the mirror surface continues straight.</dd>
-<dt>Splitters and relays</dt><dd>A striped diamond transmits one ray and reflects another off its bright stripe. In the final chapter you can turn splitters marked with a ring. A hollow diamond is a relay. It lights up when a ray passes through it.</dd>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><div class="modal-top"><p class="overline">Observer’s handbook</p><button class="close" aria-label="Close field guide">×</button></div><h2 id="guideTitle">Field guide</h2><p>Light every receiver and pass through every relay on the same turn. A sun receiver takes amber light. A crescent takes blue.</p><dl>
+<dt>Turning a mirror</dt><dd>Drag either end of a mirror in an arc. You can move your finger farther out for finer control. Drag sideways from the center for small corrections. A tap selects it. The slider sets its angle to 0.1°, and the buttons or arrow keys nudge by 1°. Shift + arrow nudges by 5°. Release to confirm the alignment.</dd>
+<dt>Reading a reflection</dt><dd>The light reflects where it strikes the silver surface. Turning a mirror by 1° swings the outgoing beam by 2°. A ray traveling along the mirror surface continues straight.</dd>
+<dt>Splitters and relays</dt><dd>The first prism sends amber straight through and reflects blue off its bright stripe. Further splitters divide either color into two rays of the same color. In the final chapter you can turn splitters marked with a ring. A hollow diamond is a relay. It lights up when a ray passes through it.</dd>
 <dt>Linked mirrors</dt><dd>Matching letters identify mirrors on the same shaft. A minus sign marks a reversed gear. Selecting a mirror reveals its partner and the connecting shaft.</dd>
-<dt>Par and hints</dt><dd>Par is the fewest possible turns from the opening position. Undo takes a turn off your count. A hint suggests one move from your current position. Your best and your place are saved on this device.</dd></dl><button class="solid close">Back to the chamber</button></dialog>
+<dt>Adjustments and hints</dt><dd>A drag counts as one adjustment. Undo restores the previous angle. A hint gives one angle on a verified route. Any alignment that lights every target works. Your best and your place are saved on this device.</dd></dl><button class="solid close">Back to the chamber</button></dialog>
 <dialog id="winDialog" aria-labelledby="winTitle"><div class="modal-top"><p class="overline" id="winTag"></p><button class="close" aria-label="Inspect solved board">×</button></div><div class="win-star" aria-hidden="true">✴</div><h2 id="winTitle"></h2><p id="winText"></p><button class="solid" id="next"></button><button class="subtle close">Inspect the light path</button></dialog>
 </body>
 </html>

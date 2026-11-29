@@ -72,13 +72,21 @@ export function backdrop() {
 
 export function glyph(p, angle = 0, lit = false) {
   if (p.kind === 'mirror')
-    return `<circle r="15" fill="#172b2d" stroke="#65827d"/><g transform="rotate(${angle})"><rect x="-23" y="-4" width="46" height="8" rx="2" fill="url(#silver)" stroke="#b2d9c8"/><path d="M-20 -3h40" stroke="#edf8e8" stroke-width="1.6"/><circle r="2" fill="#436959"/></g>`;
+    return `<circle r="15" fill="#172b2d" stroke="#65827d"/><g transform="rotate(${angle})"><rect x="-23" y="-4" width="46" height="8" rx="2" fill="url(#silver)" stroke="#b2d9c8"/><path d="M-20 -3h40" stroke="#edf8e8" stroke-width="1.6"/><circle cx="-21" r="3.3" fill="#ebfff3" stroke="#548376"/><circle cx="21" r="3.3" fill="#ebfff3" stroke="#548376"/><circle r="2" fill="#436959"/></g>`;
   if (p.kind === 'source')
     return `<circle r="36" fill="url(#lampHalo)"/><circle r="19" fill="#2f3028" stroke="#c49b63"/><circle r="15.5" fill="none" stroke="#6d5e46"/><g transform="rotate(${p.heading * 45})"><path d="M16 -6h8v12h-8" fill="#bd9153" stroke="#efc583"/><circle r="10" fill="url(#lamp)"/><path d="M-3 -5l7 5-7 5" fill="none" stroke="#805834" stroke-width="2"/></g>`;
-  if (p.kind === 'receiver')
-    return `<circle r="20" fill="#28292a" stroke="${coral}" stroke-width="1.4"/><circle r="16" fill="none" stroke="${coral}" stroke-dasharray="2 4" opacity=".75"/><circle r="10" fill="${lit ? amber : '#513e39'}" stroke="${lit ? '#fff7b9' : coral}"/><path d="M0 -7l1.7 5.3L7 0 1.7 1.7 0 7 -1.7 1.7 -7 0 -1.7 -1.7Z" fill="${lit ? '#fff8bf' : coral}"/>`;
+  if (p.kind === 'receiver') {
+    const tint = p.band === 'blue' ? '#9ed9ff' : p.band === 'amber' ? amber : coral;
+    const mark =
+      p.band === 'blue'
+        ? 'M3 -7A7 7 0 1 0 7 4A7 7 0 0 1 3 -7Z'
+        : p.band === 'amber'
+          ? 'M0 -8l2.6 5.4L8 0 2.6 2.6 0 8 -2.6 2.6 -8 0 -2.6 -2.6Z'
+          : 'M0 -7l1.7 5.3L7 0 1.7 1.7 0 7 -1.7 1.7 -7 0 -1.7 -1.7Z';
+    return `<circle r="20" fill="${lit ? tint : '#1d292d'}" stroke="${tint}" stroke-width="2"/><circle r="15" fill="none" stroke="${lit ? '#253438' : tint}" stroke-dasharray="2 4"/><path d="${mark}" fill="${lit ? '#172d34' : tint}"/>`;
+  }
   if (p.kind === 'splitter')
-    return `<g transform="rotate(${angle})"><path d="M0 -19L20 0 0 19 -20 0Z" stroke="#b7a3dd" stroke-width="1.5" fill="#403950"/><path d="M0 -19L-8 0 0 19 8 0Z" fill="#8d78ac" opacity=".5"/><path d="M-20 0h40" stroke="#eee1ff" stroke-width="3"/></g>`;
+    return `<g transform="rotate(${angle})"><path d="M0 -19L20 0 0 19 -20 0Z" stroke="#b7a3dd" stroke-width="1.5" fill="#403950"/>${p.prism ? '<path d="M0 -18L19 0h-38Z" fill="#af8556"/><path d="M0 18L19 0h-38Z" fill="#5888a4"/>' : ''}<path d="M0 -19L-8 0 0 19 8 0Z" fill="#8d78ac" opacity=".5"/><path d="M-20 0h40" stroke="#eee1ff" stroke-width="3"/></g>`;
   if (p.kind === 'relay')
     return `<path d="M0 -15L15 0 0 15 -15 0Z" fill="${lit ? '#d3ac63' : '#233639'}" stroke="${lit ? amber : '#a7ccc8'}" stroke-width="2"/><path d="M0 -8L8 0 0 8 -8 0Z" fill="none" stroke="${lit ? '#382d27' : '#8eaaa9'}"/>`;
   return '<path d="M-13 -17h26l4 4v26l-4 4h-26l-4-4v-26Z" fill="#243337" stroke="#728080"/><rect x="-13" y="-13" width="26" height="26" fill="url(#engrave)"/>';
@@ -94,11 +102,11 @@ export function shaftLines(board, selected) {
     .join('');
 }
 
-export function boardPiece(p, i, board, turns, trace, selected) {
+export function boardPiece(p, i, board, turns, trace, selected, aiming = false) {
   const at = `transform="translate(${px(p.x)} ${py(p.y)})"`;
-  const angle = p.angle === undefined ? 0 : surfaceOf(p, turns) * 22.5;
+  const angle = p.angle === undefined ? 0 : surfaceOf(p, turns);
   if (!Number.isInteger(p.group))
-    return `<g ${at}><title>${p.kind} ${coord(p)}</title>${glyph(p, angle, trace.lit.has(i))}</g>`;
+    return `<g ${at}><title>${p.band ?? ''} ${p.prism ? 'color prism' : p.kind} ${coord(p)}</title>${glyph(p, angle, trace.lit.has(i))}</g>`;
   const linked = board.pieces.some((other) => other !== p && other.group === p.group);
   const partner = linked && board.pieces[selected].group === p.group;
   const letter = String.fromCharCode(65 + p.group);
@@ -111,17 +119,28 @@ export function boardPiece(p, i, board, turns, trace, selected) {
     i === selected || partner
       ? `<circle r="28" fill="none" stroke="${partner ? '#ccace7' : mint}" opacity=".8" stroke-dasharray="14 3 2 3"/>`
       : bearing;
-  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${angle} degrees${linked ? ', linked shaft ' + letter : ''}. Turn clockwise." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}</g>`;
+  const readout = aiming
+    ? `<g pointer-events="none"><path transform="rotate(${angle})" d="M0 -30v60" stroke="#cbdaae" opacity=".8" stroke-dasharray="2 4"/><g transform="translate(0 ${p.y === 0 ? 33 : -32})"><rect x="-22" y="-9" width="44" height="16" rx="4" fill="#0d1b1e" stroke="#60756a"/><text text-anchor="middle" y="3" font-size="11" fill="#f6e0aa">${Math.round(angle * 10) / 10}°</text></g></g>`
+    : '';
+  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${Math.round(angle * 10) / 10} degrees${linked ? ', linked shaft ' + letter : ''}. Drag to aim. Arrow keys fine-tune." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}${readout}</g>`;
 }
 
-export function beamArt(board, lines) {
-  const paths = lines
-    .map(({ from, hit }) => {
-      const p = board.pieces[from];
-      return `M${px(p.x)} ${py(p.y)}L${px(hit.x)} ${py(hit.y)}`;
+export function beamArt(lines) {
+  const palette = {
+    source: ['#ffbe70', '#ffe2a6'],
+    amber: ['#f4a64a', '#ffd08a'],
+    blue: ['#55a6ed', '#aff1ff'],
+  };
+  return Object.entries(palette)
+    .map(([band, [glow, core]]) => {
+      const path = lines
+        .filter((l) => l.band === band)
+        .map(({ from, hit }) => `M${px(from.x)} ${py(from.y)}L${px(hit.x)} ${py(hit.y)}`)
+        .join('');
+      if (!path) return '';
+      return `<g data-band="${band}" fill="none" stroke-linecap="round"><path d="${path}" stroke="${glow}" stroke-width="8" opacity=".48" filter="url(#bloom)"/><path d="${path}" stroke="${core}" stroke-width="2.2"/><path d="${path}" class="rayflow" stroke="#fff" stroke-width="2.3" opacity=".75"/></g>`;
     })
     .join('');
-  return `<g fill="none" stroke-linecap="round"><path d="${paths}" stroke="#ffb651" stroke-width="9" opacity=".46" filter="url(#bloom)"/><path d="${paths}" stroke="#d8a45d" stroke-width="4" opacity=".55"/><path d="${paths}" stroke="#ffe0a1" stroke-width="2.1"/><path d="${paths}" class="rayflow" stroke="#fff8d8" stroke-width="2.3"/></g>`;
 }
 
 export function dialArt(angle, kind = 'mirror') {

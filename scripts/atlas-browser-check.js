@@ -125,4 +125,4 @@ async (page) => {
   check((await page.locator('#links line').count()) === 1, 'Coupled splitters retain their shaft');
   check(!errors.length, errors.join(', '));
   return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions and mobile fit.';
-};
+}

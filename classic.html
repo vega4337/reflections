@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c171a">
+  <meta name="description" content="A quiet puzzle about light. Rotate mirrors, find a path, and bring every receiver to life.">
+  <title>Reflections — A little light, a little logic</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230c171a'/%3E%3Cpath d='M6 29h14V7M12 21l16 16' fill='none' stroke='%23c4f39b' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Return to the Meridian Atlas"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 29h16V5M10 19l20 20"/></svg>reflections<span class="brand-dot">.</span></a>
+      <div class="top-actions"><a href="./" class="quiet">Meridian Atlas ↗</a><button class="quiet" id="helpButton">How to play <span aria-hidden="true">↗</span></button></div>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="headline">
+        <div><p class="eyebrow"><span class="small-star">✳</span> A LITTLE LIGHT. A LITTLE LOGIC.</p><h1 id="headline">Find your way <em>through.</em></h1><p class="intro-copy">Turn the mirrors. Bend the light. Make a connection.</p></div>
+        <div class="mode-switch"><label for="mode">YOUR PACE</label><select id="mode"><option value="calm">Calm · no timer</option><option value="challenge">Challenge · 90 seconds</option></select></div>
+      </section>
+      <div class="game-layout">
+        <section class="play-area" aria-label="Puzzle board">
+          <div class="board-toolbar"><div><span class="live-dot"></span><span id="boardState">LIGHT IN MOTION</span></div><span id="boardCounter">EXPERIMENT 01 / 38</span></div>
+          <div class="board-wrap">
+            <svg id="board" viewBox="0 0 960 600" aria-label="Light puzzle: select a mirror to rotate it" role="group">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="#294044"/></pattern>
+                <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#476066" stroke-width="2"/></pattern>
+                <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+                <radialGradient id="ambient"><stop stop-color="#183136" stop-opacity=".7"/><stop offset="1" stop-color="#0d1d21" stop-opacity="0"/></radialGradient>
+              </defs>
+              <rect width="960" height="600" fill="#0d1d21"/>
+              <rect width="960" height="600" fill="url(#grid)"/>
+              <ellipse cx="480" cy="300" rx="470" ry="290" fill="url(#ambient)"/>
+              <path d="M20 44V20h24M916 20h24v24M940 556v24h-24M44 580H20v-24" class="corner-mark"/>
+              <g id="obstacles"></g><g id="beam" aria-hidden="true"></g><g id="endpoints"></g><g id="mirrors"></g>
+            </svg>
+            <div class="board-message" id="boardMessage" aria-live="polite"></div>
+          </div>
+          <div class="board-footer"><div class="legend"><span><i class="key light"></i>Light</span><span><i class="key mirror"></i>Mirror</span><span><i class="key wall"></i>Barrier</span><span><i class="key target"></i>Receiver</span></div><span id="timer">Take your time.</span></div>
+        </section>
+        <aside class="sidebar" aria-label="Puzzle controls">
+          <div class="level-info"><p class="eyebrow" id="levelNumber">EXPERIMENT 01</p><h2 id="levelTitle"></h2><p id="levelDescription"></p><div class="difficulty"><span id="difficulty"></span><span id="mirrorCount"></span></div></div>
+          <section class="mirror-control" aria-labelledby="controlTitle"><div class="control-heading"><h3 id="controlTitle">Mirror <span id="selectedNumber">01</span></h3><span class="pill">SELECTED</span></div><div id="mirrorPicker" class="mirror-picker" aria-label="Select a mirror"></div><div class="angle-row"><span>Surface angle</span><output id="angleValue" for="angle">0°</output></div><input id="angle" type="range" min="0" max="179" step="1" value="0" aria-label="Mirror surface angle"><div class="rotate-buttons"><button id="rotateLeft" aria-label="Rotate selected mirror counterclockwise 5 degrees">↶ <span>5°</span></button><button id="rotateRight" aria-label="Rotate selected mirror clockwise 5 degrees"><span>5°</span> ↷</button></div><p class="control-tip">Drag a mirror’s handle, or use these controls. Arrow keys fine-tune by 1°.</p></section>
+          <div class="utility-actions"><button id="resetButton">↺ <span>Reset</span></button><button id="hintButton">✧ <span>A little help</span></button></div>
+          <p class="hint" id="hint" aria-live="polite">Start at the source. Follow the light.</p>
+        </aside>
+      </div>
+      <section class="journey" aria-label="Choose an experiment"><div class="journey-heading"><h2>Your experiments</h2><span id="progressText">0 of 38 connected</span></div><div class="chapter-navigation"><label for="chapterChoice">CHAPTER</label><select id="chapterChoice" aria-label="Choose a chapter"></select></div><div class="level-list" id="levelList"></div></section>
+      <footer class="page-footer"><span>A change of angle changes everything.</span><span>REFLECTIONS / THE LIGHT LAB</span></footer>
+    </main>
+  </div>
+  <dialog id="helpDialog" aria-labelledby="helpTitle"><button class="dialog-close" id="closeHelp" aria-label="Close instructions">×</button><p class="eyebrow">WELCOME TO THE LIGHT LAB</p><h2 id="helpTitle">Small turns.<br>Bright ideas.</h2><p>Guide the warm beam from the source into the circular receiver. Mirrors reflect light at equal angles; striped barriers stop it.</p><ol><li><strong>Select a mirror.</strong> Tap a mirror or select it in the control panel. The ring highlights the selected mirror.</li><li><strong>Find the angle.</strong> Drag either end of the mirror, use the slider, or turn it in 5° steps. Arrow keys on a mirror adjust by 1°; Shift + arrow adjusts by 5°.</li><li><strong>Follow the beam.</strong> Work from the source toward the receiver. Release the handle or slider to confirm a connection.</li></ol><p>All 38 experiments are open to explore across eight chapters. After the first five, expect longer routes, diagonal reflections, and tighter passages. “A little help” aligns the next mirror in the intended path. Calm mode has no time limit; Challenge gives you 90 seconds per experiment.</p><button class="primary" id="startPlaying">Let there be light <span>↗</span></button></dialog>
+  <dialog id="resultDialog" aria-labelledby="resultTitle"><p class="eyebrow" id="resultEyebrow">CONNECTION ESTABLISHED</p><div class="result-art" aria-hidden="true">✳</div><h2 id="resultTitle">Beautifully connected.</h2><p id="resultDescription"></p><button class="primary" id="nextButton">Next experiment <span>→</span></button><button class="quiet result-secondary" id="reviewButton">Stay and admire</button></dialog>
+</body>
+</html>

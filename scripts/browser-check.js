@@ -4,8 +4,8 @@ async page => {
   const check = (value, message) => { if (!value) throw new Error(message); };
   await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('http://127.0.0.1:4173/');
-  await page.evaluate(() => localStorage.clear());
+  await page.goto('http://127.0.0.1:4173/classic.html');
+  await page.evaluate(() => localStorage.removeItem('reflections-progress-v2'));
   await page.reload();
   const left = page.getByRole('button', { name: 'Rotate selected mirror counterclockwise 5 degrees', exact: true });
   for (let i = 0; i < 6; i++) await left.click();

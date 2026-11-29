@@ -23,7 +23,7 @@ function rectangleEdges({ x, y, width, height }) {
   const corners = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
   return corners.map((corner, index) => [corner, corners[(index + 1) % 4]]);
 }
-function rayCircle(origin, direction, circle) {
+export function rayCircle(origin, direction, circle) {
   const x = origin.x - circle.x, y = origin.y - circle.y;
   const projection = x * direction.x + y * direction.y;
   const discriminant = projection ** 2 - (x * x + y * y - circle.radius ** 2);

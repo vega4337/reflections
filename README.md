@@ -1,50 +1,37 @@
 # Reflections
 
-A quiet optical puzzle: turn fixed mirrors to carry a beam around barriers and into a receiver. 38 verified experiments progress from one mirror to ten, organized into eight chapters.
+The Meridian Atlas is a twelve-chamber optical puzzle. Turn mirrors, split light, and illuminate every receiver and relay at once. The Classic Lab contains the original 38 free-angle experiments and uses its existing progress save.
 
-## Run
+## Play locally
 
-Requires Node.js 20+ for the local preview and tests. No packages or build step are needed.
+With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.0.0.1:4173/). Run `npm test` for both campaigns. The site serves plain HTML, CSS, and JavaScript modules, with no build step, dependencies, or network assets. For static hosting, publish the root HTML, CSS, and JavaScript files together.
 
-```sh
-npm start
-# Open http://127.0.0.1:4173
-npm test
-```
+## The Meridian Atlas
 
-Production is static: serve `index.html`, `styles.css`, `game.js`, `levels.js`, `advanced-levels.js`, and `optics.js` together. This works on GitHub Pages, including repository subpaths. Use an HTTP server rather than opening the HTML as a `file:` URL because the game uses JavaScript modules.
+Drag the end of a mirror or movable splitter to aim it. Its surface and the reflected beam move continuously on mouse and touch. Reach farther from the pivot for a finer angular adjustment, or drag sideways from the center. A tap selects an optic. The angle slider supports tenths of a degree. Arrow keys and the two buttons nudge by 1°, and Shift + arrow nudges by 5°.
 
-## Play
+The opening chamber starts with two live beams. Send amber to the sun and blue to the crescent. Chamber two introduces a pass-through relay. Chamber three adds a counter-rotating mirror pair. Later chambers combine stops, multiple branches, reversed shafts and steerable splitters. The finale requires three receivers and a relay to stay lit at once.
 
-- Tap a mirror or select it in the control panel. Mirrors have no numbers on the board; the selection ring connects the panel to the mirror.
-- Drag either handle to rotate in 5° increments (hold Shift for 1°). Pointer capture keeps the interaction working outside the mirror.
-- Use the slider for 1° precision, or the turn buttons for 5° steps. Focus a mirror and use arrow keys for 1°; Shift + arrow turns 5°.
-- Barriers absorb the beam. Mirrors reflect at equal incoming/outgoing angles. The receiver lights up on contact; a drag or slider movement must be released while connected to complete the experiment.
-- Hints align the next mirror along the intended route. Reset restores the experiment. All experiments can be selected freely.
-- Calm mode is untimed. Challenge is an explicit choice, with 90 seconds per experiment. Switching modes resets the current experiment. The clock pauses while instructions are open or the page is hidden.
-- Completed experiments are saved locally when browser storage is available. No account, analytics, or network assets are used.
+One uninterrupted drag counts as one adjustment. Undo restores the previous angle, including any linked optics. Hints name a surface angle on a verified route. The atlas accepts any alignment that lights all targets. It saves your position and best adjustment count on this device. Existing preview saves migrate for the nine chambers whose layouts carry over.
 
-## Geometry and level design
+### Optics and verification
 
-`optics.js` is a pure ray tracer. `levels.js` defines each source-to-receiver route and derives the correct mirror surface angles from successive headings. Barriers sit outside those routes and outside each mirror's rotation envelope. The SVG viewBox stays at 960 × 600; resizing uniformly scales the entire scene and never changes game state or collision geometry.
+The continuous tracer reuses the classic game's reflection and intersection functions. It follows rays from their actual impact points to a finite silver surface, the edge of a relay or stop, a receiver, or the chart boundary. At the first prism the transmitted branch is amber and the reflected branch is blue. Subsequent splitters preserve the incident color. The tracer tracks position, direction, last optic, and spectral band to terminate repeated paths. A segment budget bounds near-parallel cavities.
 
-The rendered mirror endpoints, obstacle rectangles, and receiver radius use exactly the same geometry as collision detection. The receiver's outer dashed ring is decorative; its solid inner ring is the hit area. The nearest forward hit wins, barriers occlude objects behind them, and repeated ray states terminate loops. Completion checks the current trace, never a latched hit from an earlier frame.
+Every chamber has a tested solution reachable at slider precision. Tests also cover off-center impacts, fractional shaft gearing, spectral filters, occlusion, cycles and 2,400 randomized free-angle configurations. Continuous aiming admits a range of valid winning angles. The adjustment count records how the player arrived there.
 
-`npm test` verifies every level's intended solution and necessary mirrors, first-mirror reachability, clear rotation space, reflection laws, collision ordering, finite boundaries, loop termination, and 11,400 deterministic randomized configurations.
+## Classic Lab
 
-For the browser smoke check, start the preview server, then run:
+Choose **Classic lab** in the navigation or open [the local classic lab](http://127.0.0.1:4173/classic.html). Drag either mirror handle in 5° steps, hold Shift for 1° precision, or use the slider, buttons, or keyboard. Calm mode is untimed. Challenge allows 90 seconds per experiment. The timer pauses while the instructions are open or the page is hidden.
+
+The 38 layouts span eight chapters. Their continuous ray tracer uses the same mirror endpoints, receiver radius, and barrier rectangles as the rendered board. A win is confirmed when the player releases the mirror or slider while connected. `scripts/design-levels.js` reproduces the thirty advanced layouts.
+
+## Browser checks
+
+With the local server running, use a disposable browser session. These checks exercise saved progress in that session.
 
 ```sh
 npx --yes --package @playwright/cli playwright-cli -s=reflections open http://127.0.0.1:4173
+npx --yes --package @playwright/cli playwright-cli -s=reflections run-code --filename=scripts/atlas-browser-check.js
 npx --yes --package @playwright/cli playwright-cli -s=reflections run-code --filename=scripts/browser-check.js
 ```
-
-This uses an isolated browser session and clears only that session's local game progress. It checks real mouse and keyboard input, every solution through the controls, mobile resizing, persistence, hints, and accelerated timer/pause/retry behavior. A failed assertion produces an error.
-
-## Difficulty progression
-
-The first five experiments introduce the controls. Levels 6–8 introduce longer routes. Thirty additional static layouts then progress through diagonal reflections (9–13), interwoven paths (14–18), labyrinths (19–23), tighter passages (24–28), nine-mirror puzzles (29–33), and ten-mirror finales (34–38). All intended solutions use exact 5-degree control steps; the receiver stays the same size.
-
-`advanced-levels.js` contains the committed layouts. `node scripts/design-levels.js` reproduces them with a seeded offline authoring search; there is no random generation during play. Candidates are rejected unless they have a valid complete solution, clear mirror rotation space, a reachable first mirror, necessary mirrors on the intended route, and increasingly constrained center-to-center shortcut paths. `minimumReflections` is a layout-screening metric for routes between mirror centers, not a claim that every possible off-center solution uses that many mirrors.
-
-Existing saved completion for experiments 1–8 is preserved. Chapter browsing does not reset the active puzzle; selecting an experiment does.

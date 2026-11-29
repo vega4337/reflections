@@ -2,58 +2,64 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c171a">
-  <meta name="description" content="A quiet puzzle about light. Rotate mirrors, find a path, and bring every receiver to life.">
-  <title>Reflections — A little light, a little logic</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230c171a'/%3E%3Cpath d='M6 29h14V7M12 21l16 16' fill='none' stroke='%23c4f39b' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="game.js"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101719">
+  <meta name="description" content="An optical puzzle atlas. Rotate mirrors, split starlight, and illuminate twelve increasingly intricate chambers.">
+  <title>Reflections · The Meridian Atlas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2310191b'/%3E%3Cpath d='M20 3l4 13 13 4-13 4-4 13-4-13-13-4 13-4z' fill='%23efbc78'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="atlas.css">
+  <script type="module" src="atlas.js"></script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Reflections home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 29h16V5M10 19l20 20"/></svg>reflections<span class="brand-dot">.</span></a>
-      <div class="top-actions"><span class="edition">AN OPTICAL PUZZLE</span><button class="quiet" id="helpButton">How to play <span aria-hidden="true">↗</span></button></div>
-    </header>
-    <main>
-      <section class="intro" aria-labelledby="headline">
-        <div><p class="eyebrow"><span class="small-star">✳</span> A LITTLE LIGHT. A LITTLE LOGIC.</p><h1 id="headline">Find your way <em>through.</em></h1><p class="intro-copy">Turn the mirrors. Bend the light. Make a connection.</p></div>
-        <div class="mode-switch"><label for="mode">YOUR PACE</label><select id="mode"><option value="calm">Calm · no timer</option><option value="challenge">Challenge · 90 seconds</option></select></div>
-      </section>
-      <div class="game-layout">
-        <section class="play-area" aria-label="Puzzle board">
-          <div class="board-toolbar"><div><span class="live-dot"></span><span id="boardState">LIGHT IN MOTION</span></div><span id="boardCounter">EXPERIMENT 01 / 38</span></div>
-          <div class="board-wrap">
-            <svg id="board" viewBox="0 0 960 600" aria-label="Light puzzle: select a mirror to rotate it" role="group">
-              <defs>
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="#294044"/></pattern>
-                <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#476066" stroke-width="2"/></pattern>
-                <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
-                <radialGradient id="ambient"><stop stop-color="#183136" stop-opacity=".7"/><stop offset="1" stop-color="#0d1d21" stop-opacity="0"/></radialGradient>
-              </defs>
-              <rect width="960" height="600" fill="#0d1d21"/>
-              <rect width="960" height="600" fill="url(#grid)"/>
-              <ellipse cx="480" cy="300" rx="470" ry="290" fill="url(#ambient)"/>
-              <path d="M20 44V20h24M916 20h24v24M940 556v24h-24M44 580H20v-24" class="corner-mark"/>
-              <g id="obstacles"></g><g id="beam" aria-hidden="true"></g><g id="endpoints"></g><g id="mirrors"></g>
-            </svg>
-            <div class="board-message" id="boardMessage" aria-live="polite"></div>
-          </div>
-          <div class="board-footer"><div class="legend"><span><i class="key light"></i>Light</span><span><i class="key mirror"></i>Mirror</span><span><i class="key wall"></i>Barrier</span><span><i class="key target"></i>Receiver</span></div><span id="timer">Take your time.</span></div>
-        </section>
-        <aside class="sidebar" aria-label="Puzzle controls">
-          <div class="level-info"><p class="eyebrow" id="levelNumber">EXPERIMENT 01</p><h2 id="levelTitle"></h2><p id="levelDescription"></p><div class="difficulty"><span id="difficulty"></span><span id="mirrorCount"></span></div></div>
-          <section class="mirror-control" aria-labelledby="controlTitle"><div class="control-heading"><h3 id="controlTitle">Mirror <span id="selectedNumber">01</span></h3><span class="pill">SELECTED</span></div><div id="mirrorPicker" class="mirror-picker" aria-label="Select a mirror"></div><div class="angle-row"><span>Surface angle</span><output id="angleValue" for="angle">0°</output></div><input id="angle" type="range" min="0" max="179" step="1" value="0" aria-label="Mirror surface angle"><div class="rotate-buttons"><button id="rotateLeft" aria-label="Rotate selected mirror counterclockwise 5 degrees">↶ <span>5°</span></button><button id="rotateRight" aria-label="Rotate selected mirror clockwise 5 degrees"><span>5°</span> ↷</button></div><p class="control-tip">Drag a mirror’s handle, or use these controls. Arrow keys fine-tune by 1°.</p></section>
-          <div class="utility-actions"><button id="resetButton">↺ <span>Reset</span></button><button id="hintButton">✧ <span>A little help</span></button></div>
-          <p class="hint" id="hint" aria-live="polite">Start at the source. Follow the light.</p>
-        </aside>
+<header class="mast"><div class="wrap nav">
+  <a href="./" class="brand" aria-label="Meridian Observatory home"><span class="seal" aria-hidden="true">✴</span> Meridian Observatory</a>
+  <nav aria-label="Game navigation"><button id="openAtlas">Chamber atlas</button><button id="openGuide">Field guide</button><a href="classic.html">Classic lab ↗</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero"><div><p class="overline"><span class="dash"></span> The Meridian Atlas</p>
+    <h1>Reflections<span>.</span></h1><p class="intro">Turn the mirrors. Bring starlight to every receiver.</p></div>
+    <div class="sky-map"><div class="map-meta"><span class="overline">Chamber chart</span><span id="chartCount"></span></div><div id="chart"></div></div>
+  </section>
+  <div class="console">
+    <section class="instrument" aria-labelledby="chamberTitle">
+      <div class="instrument-head"><div class="chamber-tag" id="chamberTag"></div><h2 id="chamberTitle"></h2><div class="live"><i></i><span id="signal"></span></div></div>
+      <svg id="sky" viewBox="0 0 768 550" role="group" aria-label="Optical board. Select a mirror and turn it to steer the light.">
+        <defs>
+          <radialGradient id="night" cx="64%" cy="18%" r="93%"><stop stop-color="#233b42"/><stop offset=".42" stop-color="#172b31"/><stop offset="1" stop-color="#101e23"/></radialGradient>
+          <radialGradient id="lamp"><stop stop-color="#fffbd1"/><stop offset=".22" stop-color="#ffcc79"/><stop offset="1" stop-color="#db8b37"/></radialGradient>
+          <radialGradient id="lampHalo"><stop stop-color="#ffd58f" stop-opacity=".22"/><stop offset="1" stop-color="#ffc882" stop-opacity="0"/></radialGradient>
+          <linearGradient id="silver" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#e7fff0"/><stop offset=".45" stop-color="#c2eada"/><stop offset=".5" stop-color="#7cafa5"/><stop offset="1" stop-color="#497971"/></linearGradient>
+          <pattern id="engrave" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0v5" stroke="#779294" stroke-opacity=".45" stroke-width="1.4"/></pattern>
+          <filter id="bloom" x="0" y="0" width="768" height="550" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
+          <clipPath id="plate"><rect x="24" y="23" width="720" height="504"/></clipPath>
+        </defs>
+        <rect width="768" height="550" fill="url(#night)"/>
+        <g id="engraving" aria-hidden="true"></g>
+        <g clip-path="url(#plate)"><g id="links" aria-hidden="true"></g><g id="light" aria-hidden="true"></g><g id="pieces"></g></g>
+      </svg>
+      <div class="board-actions"><div><button id="undo" aria-label="Undo last turn">↶ <span>Undo</span></button><button id="restart">⟲ <span>Reset</span></button></div><button id="hint"><span class="hint-star">✧</span> Hint</button></div>
+    </section>
+    <aside class="panel" aria-label="Chamber controls">
+      <div class="panel-section brief"><p class="overline" id="chapter"></p><h2 id="briefTitle"></h2><p id="brief"></p></div>
+      <div class="panel-section"><div class="instrument-label"><h3 id="controlTitle">Mirror control</h3><span id="coord"></span></div>
+        <div class="dial-row"><svg id="dial" viewBox="0 0 116 78" aria-hidden="true"></svg><div><output id="angle"></output><small>Surface angle</small></div></div>
+        <input id="aim" type="range" min="0" max="179.9" step="0.1" aria-label="Mirror surface angle in degrees">
+        <div class="rotation"><button id="left" aria-label="Turn selected optic 1 degree counterclockwise">↶ &nbsp;−1°</button><button id="right" aria-label="Turn selected optic 1 degree clockwise">+1° &nbsp;↷</button></div>
+        <div id="selector" aria-label="Select optic by coordinate"></div>
       </div>
-      <section class="journey" aria-label="Choose an experiment"><div class="journey-heading"><h2>Your experiments</h2><span id="progressText">0 of 38 connected</span></div><div class="chapter-navigation"><label for="chapterChoice">CHAPTER</label><select id="chapterChoice" aria-label="Choose a chapter"></select></div><div class="level-list" id="levelList"></div></section>
-      <footer class="page-footer"><span>A change of angle changes everything.</span><span>REFLECTIONS / THE LIGHT LAB</span></footer>
-    </main>
+      <div class="panel-section log"><h3>Observation log</h3><div class="metrics"><div><b id="moves">0</b><small>Adjustments</small></div><div><b id="goalCount"></b><small>Targets</small></div><div><b id="best"></b><small>Best</small></div></div><p id="note" role="status"></p></div>
+    </aside>
   </div>
-  <dialog id="helpDialog" aria-labelledby="helpTitle"><button class="dialog-close" id="closeHelp" aria-label="Close instructions">×</button><p class="eyebrow">WELCOME TO THE LIGHT LAB</p><h2 id="helpTitle">Small turns.<br>Bright ideas.</h2><p>Guide the warm beam from the source into the circular receiver. Mirrors reflect light at equal angles; striped barriers stop it.</p><ol><li><strong>Select a mirror.</strong> Tap a mirror or select it in the control panel. The ring highlights the selected mirror.</li><li><strong>Find the angle.</strong> Drag either end of the mirror, use the slider, or turn it in 5° steps. Arrow keys on a mirror adjust by 1°; Shift + arrow adjusts by 5°.</li><li><strong>Follow the beam.</strong> Work from the source toward the receiver. Release the handle or slider to confirm a connection.</li></ol><p>All 38 experiments are open to explore across eight chapters. After the first five, expect longer routes, diagonal reflections, and tighter passages. “A little help” aligns the next mirror in the intended path. Calm mode has no time limit; Challenge gives you 90 seconds per experiment.</p><button class="primary" id="startPlaying">Let there be light <span>↗</span></button></dialog>
-  <dialog id="resultDialog" aria-labelledby="resultTitle"><p class="eyebrow" id="resultEyebrow">CONNECTION ESTABLISHED</p><div class="result-art" aria-hidden="true">✳</div><h2 id="resultTitle">Beautifully connected.</h2><p id="resultDescription"></p><button class="primary" id="nextButton">Next experiment <span>→</span></button><button class="quiet result-secondary" id="reviewButton">Stay and admire</button></dialog>
+  <div class="legend" id="legend" aria-label="Board key"></div>
+  <footer><span>Meridian Observatory</span><span id="footerPlate"></span></footer>
+</main>
+<dialog id="atlasDialog" aria-labelledby="atlasTitle"><div class="modal-top"><p class="overline">The Meridian Atlas</p><button class="close" aria-label="Close chamber atlas">×</button></div><h2 id="atlasTitle">Chamber atlas</h2><div id="atlasList"></div><a class="archive" href="classic.html">Explore the 38 classic experiments ↗</a></dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><div class="modal-top"><p class="overline">Observer’s handbook</p><button class="close" aria-label="Close field guide">×</button></div><h2 id="guideTitle">Field guide</h2><p>Light every receiver and pass through every relay on the same turn. A sun receiver takes amber light. A crescent takes blue.</p><dl>
+<dt>Turning a mirror</dt><dd>Drag either end of a mirror in an arc. You can move your finger farther out for finer control. Drag sideways from the center for small corrections. A tap selects it. The slider sets its angle to 0.1°, and the buttons or arrow keys nudge by 1°. Shift + arrow nudges by 5°. Release to confirm the alignment.</dd>
+<dt>Reading a reflection</dt><dd>The light reflects where it strikes the silver surface. Turning a mirror by 1° swings the outgoing beam by 2°. A ray traveling along the mirror surface continues straight.</dd>
+<dt>Splitters and relays</dt><dd>The first prism sends amber straight through and reflects blue off its bright stripe. Further splitters divide either color into two rays of the same color. In the final chapter you can turn splitters marked with a ring. A hollow diamond is a relay. It lights up when a ray passes through it.</dd>
+<dt>Linked mirrors</dt><dd>Matching letters identify mirrors on the same shaft. A minus sign marks a reversed gear. Selecting a mirror reveals its partner and the connecting shaft.</dd>
+<dt>Adjustments and hints</dt><dd>A drag counts as one adjustment. Undo restores the previous angle. A hint gives one angle on a verified route. Any alignment that lights every target works. Your best and your place are saved on this device.</dd></dl><button class="solid close">Back to the chamber</button></dialog>
+<dialog id="winDialog" aria-labelledby="winTitle"><div class="modal-top"><p class="overline" id="winTag"></p><button class="close" aria-label="Inspect solved board">×</button></div><div class="win-star" aria-hidden="true">✴</div><h2 id="winTitle"></h2><p id="winText"></p><button class="solid" id="next"></button><button class="subtle close">Inspect the light path</button></dialog>
 </body>
 </html>

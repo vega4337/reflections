@@ -9,7 +9,7 @@ const mint = '#b3dbcc',
 const line = (x1, y1, x2, y2, stroke, extra = '') =>
   `<line ${extra} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}"/>`;
 
-export function backdrop() {
+export function backdrop(rotation = 0) {
   let seed = 524331;
   const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;
   let art = '';
@@ -64,9 +64,9 @@ export function backdrop() {
   art +=
     '</g><rect x="24" y="23" width="720" height="504" rx="2" fill="none" stroke="#6f8580" opacity=".45"/>';
   for (let x = 0; x < 10; x++)
-    art += `<text x="${px(x)}" y="16" fill="#99aaa1" font-size="9" text-anchor="middle">${String.fromCharCode(65 + x)}</text>`;
+    art += `<text transform="rotate(${-rotation} ${px(x)} 12)" x="${px(x)}" y="16" fill="#99aaa1" font-size="9" text-anchor="middle">${String.fromCharCode(65 + x)}</text>`;
   for (let y = 0; y < 7; y++)
-    art += `<text x="12" y="${py(y) + 3}" fill="#99aaa1" font-size="9" text-anchor="middle">${y + 1}</text>`;
+    art += `<text transform="rotate(${-rotation} 12 ${py(y)})" x="12" y="${py(y) + 3}" fill="#99aaa1" font-size="9" text-anchor="middle">${y + 1}</text>`;
   return art;
 }
 
@@ -102,16 +102,17 @@ export function shaftLines(board, selected) {
     .join('');
 }
 
-export function boardPiece(p, i, board, turns, trace, selected, aiming = false) {
+export function boardPiece(p, i, board, turns, trace, selected, aiming = false, rotation = 0) {
   const at = `transform="translate(${px(p.x)} ${py(p.y)})"`;
   const angle = p.angle === undefined ? 0 : surfaceOf(p, turns);
   if (!Number.isInteger(p.group))
     return `<g ${at}><title>${p.band ?? ''} ${p.prism ? 'color prism' : p.kind} ${coord(p)}</title>${glyph(p, angle, trace.lit.has(i))}</g>`;
+  const screenAngle = (Math.round((angle + rotation) * 10) / 10) % 180;
   const linked = board.pieces.some((other) => other !== p && other.group === p.group);
   const partner = linked && board.pieces[selected].group === p.group;
   const letter = String.fromCharCode(65 + p.group);
   const mark = linked
-    ? `<text y="29" text-anchor="middle" font-size="11" font-weight="bold" stroke="#19242a" stroke-width="3" paint-order="stroke" fill="#dcc8ff">${letter}${p.gear === -1 ? '−' : '+'}</text>`
+    ? `<text transform="rotate(${-rotation})" y="29" text-anchor="middle" font-size="11" font-weight="bold" stroke="#19242a" stroke-width="3" paint-order="stroke" fill="#dcc8ff">${letter}${p.gear === -1 ? '−' : '+'}</text>`
     : '';
   const bearing =
     p.kind === 'splitter' ? '<circle r="25" fill="none" stroke="#c3b2d8" stroke-dasharray="2 4"/>' : '';
@@ -120,9 +121,9 @@ export function boardPiece(p, i, board, turns, trace, selected, aiming = false) 
       ? `<circle r="28" fill="none" stroke="${partner ? '#ccace7' : mint}" opacity=".8" stroke-dasharray="14 3 2 3"/>`
       : bearing;
   const readout = aiming
-    ? `<g pointer-events="none"><path transform="rotate(${angle})" d="M0 -30v60" stroke="#cbdaae" opacity=".8" stroke-dasharray="2 4"/><g transform="translate(0 ${p.y === 0 ? 33 : -32})"><rect x="-22" y="-9" width="44" height="16" rx="4" fill="#0d1b1e" stroke="#60756a"/><text text-anchor="middle" y="3" font-size="11" fill="#f6e0aa">${Math.round(angle * 10) / 10}°</text></g></g>`
+    ? `<g pointer-events="none"><path transform="rotate(${angle})" d="M0 -30v60" stroke="#cbdaae" opacity=".8" stroke-dasharray="2 4"/><g transform="rotate(${-rotation}) translate(0 ${(rotation ? p.x : p.y) === 0 ? 33 : -32})"><rect x="-22" y="-9" width="44" height="16" rx="4" fill="#0d1b1e" stroke="#60756a"/><text text-anchor="middle" y="3" font-size="11" fill="#f6e0aa">${screenAngle}°</text></g></g>`
     : '';
-  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${Math.round(angle * 10) / 10} degrees${linked ? ', linked shaft ' + letter : ''}. Drag to aim. Arrow keys fine-tune." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}${readout}</g>`;
+  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${screenAngle} degrees${linked ? ', linked shaft ' + letter : ''}. Drag to aim. Arrow keys fine-tune." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}${readout}</g>`;
 }
 
 export function beamArt(lines) {

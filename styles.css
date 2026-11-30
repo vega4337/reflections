@@ -121,3 +121,5 @@ dialog strong { color: var(--text); }
 .chapter-navigation label { font-size: 9px; letter-spacing: 1.5px; color: var(--muted); }
 .chapter-navigation select { min-width: 230px; }
 @media (max-width: 540px) { .chapter-navigation select { min-width: 0; max-width: none; flex: 1; } .level-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.game-layout { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

@@ -24,6 +24,11 @@ async (page) => {
   });
   await page.reload();
   await page.setViewportSize({ width: 1280, height: 860 });
+  await el('brief').dblclick();
+  check(await page.evaluate(() => !getSelection().toString()), 'Double-clicking the instructions leaves no text selection');
+  const suppressed = await el('angle').evaluate(node => ['selectstart','contextmenu'].every(type =>
+    !node.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}))));
+  check(suppressed, 'Selection and copy callouts are suppressed in the game controls');
   await el('openGuide').click();
   await page.keyboard.press('Escape');
   const point = async (angle, radius) =>
@@ -56,7 +61,19 @@ async (page) => {
   await page.keyboard.press('ArrowRight');
   check(Number.parseFloat(await text('angle')) === start + 1, 'Keyboard nudges one degree');
   await el('undo').click();
+  const beamPath = () => el('light').locator('path').first().getAttribute('d');
+  const beforeRotation = await beamPath();
+  await page.setViewportSize({width:844,height:390});
+  await page.evaluate(()=>scrollTo(0,0));
+  const landscape = await el('sky').boundingBox();
+  check(landscape.height>=360 && landscape.y+landscape.height<=391, 'Landscape keeps the full board in view');
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(()=>document.querySelector('#sky').viewBox.baseVal.height===768);
+  const portrait = await el('sky').boundingBox();
+  check(portrait.height>=500 && portrait.width<=390 && portrait.y+portrait.height<=844,'Portrait uses the tall play area');
+  check(await beamPath()===beforeRotation,'Rotating preserves the light path');
+  const portraitStart=(start+90)%180;
+  check(Number.parseFloat(await text('angle'))===portraitStart,'Dial follows the visible mirror orientation');
   await page.locator('#sky').scrollIntoViewIfNeeded();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
@@ -68,7 +85,7 @@ async (page) => {
   await touch('touchEnd');
   const touchAngle = Number.parseFloat(await text('angle'));
   check(
-    touchAngle > start + 4 && touchAngle < start + 10 && (await text('moves')) === '1',
+    touchAngle > portraitStart + 4 && touchAngle < portraitStart + 10 && (await text('moves')) === '1',
     'Phone touch drag makes a seven-degree turn',
   );
   await el('undo').click();
@@ -76,7 +93,7 @@ async (page) => {
   await touch('touchMove', phoneEnd);
   await touch('touchCancel');
   check(
-    Number.parseFloat(await text('angle')) === start && (await text('moves')) === '0',
+    Number.parseFloat(await text('angle')) === portraitStart && (await text('moves')) === '0',
     'Interrupted touch restores its initial angle',
   );
   await cdp.detach();

@@ -104,6 +104,9 @@ let index,
 const tenth = (value) => Math.round(value * 10) / 10;
 const displayedAngle = (value) => tenth(normalizeAngle(value)) % 180;
 let frame = 0;
+const tallBoard = matchMedia('(orientation: portrait) and (max-width: 900px)');
+let rotation = 0;
+let hintVisible = false;
 function save() {
   saved.index = index;
   saved.logs[index] = history;
@@ -119,6 +122,7 @@ function best(i) {
 }
 const controlIndices = () => board.pieces.flatMap((p, i) => (Number.isInteger(p.group) ? [i] : []));
 function note(text) {
+  hintVisible = false;
   $('note').textContent = text;
 }
 function showAtlas() {
@@ -201,12 +205,12 @@ function render() {
   $('light').innerHTML = beamArt(trace.lines);
   $('links').innerHTML = shaftLines(board, selected);
   $('pieces').innerHTML = board.pieces
-    .map((p, i) => boardPiece(p, i, board, turns, trace, selected, gesture?.i === i))
+    .map((p, i) => boardPiece(p, i, board, turns, trace, selected, gesture?.i === i, rotation))
     .join('');
   if (focused !== undefined)
     $('pieces').querySelector(`[data-piece="${focused}"]`)?.focus({ preventScroll: true });
   const p = board.pieces[selected],
-    angle = surfaceOf(p, turns);
+    angle = normalizeAngle(surfaceOf(p, turns) + rotation);
   $('coord').textContent = coord(p);
   $('angle').textContent = tenth(displayedAngle(angle)) + '°';
   $('aim').value = displayedAngle(angle);
@@ -339,7 +343,8 @@ function hint() {
     candidates.find((i) => error(i) > 0.06) ?? candidates.reduce((a, b) => (error(a) > error(b) ? a : b));
   const p = board.pieces[selected];
   render();
-  note('Aim ' + coord(p) + ' at ' + tenth(displayedAngle(p.angle)) + '°. Follow its outgoing light.');
+  note('Aim ' + coord(p) + ' at ' + tenth(displayedAngle(p.angle + rotation)) + '°. Follow its outgoing light.');
+  hintVisible = true;
 }
 function inspect(i) {
   selected = i;
@@ -357,8 +362,12 @@ function inspect(i) {
   );
 }
 const sky = $('sky');
+const consoleArea = document.querySelector('.console');
+for (const type of ['selectstart', 'contextmenu']) {
+  consoleArea.addEventListener(type, event => event.preventDefault());
+}
 function pointer(e) {
-  return new DOMPoint(e.clientX, e.clientY).matrixTransform(sky.getScreenCTM().inverse());
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform($('plateView').getScreenCTM().inverse());
 }
 sky.addEventListener('pointerdown', (e) => {
   const node = e.target.closest('[data-piece]');
@@ -431,7 +440,7 @@ $('selector').addEventListener('click', (e) => {
 });
 $('aim').addEventListener('input', (e) => {
   const value = Number(e.target.value);
-  if (gesture?.kind === 'slider' || begin('slider', selected)) aim(value);
+  if (gesture?.kind === 'slider' || begin('slider', selected)) aim(value - rotation);
 });
 $('aim').addEventListener('change', () => {
   if (gesture?.kind === 'slider') finish();
@@ -460,5 +469,18 @@ for (const id of ['chart', 'atlasList'])
     $('atlasDialog').close();
     load(Number(el.dataset.chamber));
   });
-$('engraving').innerHTML = backdrop();
+function orientBoard() {
+  finish(true);
+  rotation = tallBoard.matches ? 90 : 0;
+  sky.setAttribute('viewBox', rotation ? '0 0 550 768' : '0 0 768 550');
+  $('plateView').setAttribute('transform', rotation ? 'translate(550 0) rotate(90)' : 'rotate(0)');
+  $('engraving').innerHTML = backdrop(rotation);
+  if (board) {
+    render();
+    if (hintVisible) hint();
+    else if (!trace.solved) inspect(selected);
+  }
+}
+tallBoard.addEventListener('change', orientBoard);
+orientBoard();
 load(saved.index);

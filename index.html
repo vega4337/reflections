@@ -38,7 +38,14 @@
         <g clip-path="url(#plate)"><g id="links" aria-hidden="true"></g><g id="light" aria-hidden="true"></g><g id="pieces"></g></g>
         </g>
       </svg>
-      <div class="board-actions"><div><button id="undo" aria-label="Undo last turn">↶ <span>Undo</span></button><button id="restart">⟲ <span>Reset</span></button></div><button id="hint"><span class="hint-star">✧</span> Hint</button></div>
+      <div class="board-tools">
+        <div class="board-actions"><div><button id="undo" aria-label="Undo last turn">↶ <span>Undo</span></button><button id="restart">⟲ <span>Reset</span></button></div><button id="hint"><span class="hint-star">✧</span> Hint</button></div>
+        <div class="aim-row">
+          <label for="aim" id="aimLabel">Mirror angle</label>
+          <input id="aim" type="range" min="0" max="179.9" step="0.1">
+          <span id="aimDegrees" aria-hidden="true"></span>
+        </div>
+      </div>
     </section>
     <aside class="panel" aria-label="Chamber instructions and observation log">
       <div class="panel-section brief"><p class="overline" id="chapter"></p><h2 id="briefTitle"></h2><p id="brief"></p></div>
@@ -50,7 +57,7 @@
 </main>
 <dialog id="atlasDialog" aria-labelledby="atlasTitle"><div class="modal-top"><p class="overline">The Meridian Atlas</p><button class="close" aria-label="Close chamber atlas">×</button></div><h2 id="atlasTitle">Chamber atlas</h2><div id="atlasList"></div><a class="archive" href="classic.html">Explore the 38 classic experiments ↗</a></dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle"><div class="modal-top"><p class="overline">Observer’s handbook</p><button class="close" aria-label="Close field guide">×</button></div><h2 id="guideTitle">Field guide</h2><p>Turn the mirrors. Bring starlight to every receiver. Light every receiver and pass through every relay on the same turn. A sun receiver takes amber light. A crescent takes blue.</p><dl>
-<dt>Turning a mirror</dt><dd>Drag either end of a mirror in an arc. You can move your finger farther out for finer control. Drag sideways from the center for small corrections. A tap selects it. On a keyboard, use the arrow keys to nudge a selected mirror by 1°. Shift + arrow nudges by 5°. Release to confirm the alignment.</dd>
+<dt>Turning a mirror</dt><dd>Tap a mirror or movable splitter to select it. Slide the angle control below Undo and Reset to steer the beam. Release to set the angle. You can also drag either end of the mirror directly. On a keyboard, use the arrow keys to nudge a selected mirror by 1°. Shift + arrow nudges by 5°.</dd>
 <dt>Reading a reflection</dt><dd>The light reflects where it strikes the silver surface. Turning a mirror by 1° swings the outgoing beam by 2°. A ray traveling along the mirror surface continues straight.</dd>
 <dt>Splitters and relays</dt><dd>The first prism sends amber straight through and reflects blue off its bright stripe. Further splitters divide either color into two rays of the same color. In the final chapter you can turn splitters marked with a ring. A hollow diamond is a relay. It lights up when a ray passes through it.</dd>
 <dt>Linked mirrors</dt><dd>Matching letters identify mirrors on the same shaft. A minus sign marks a reversed gear. Selecting a mirror reveals its partner and the connecting shaft.</dd>

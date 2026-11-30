@@ -123,7 +123,7 @@ export function boardPiece(p, i, board, turns, trace, selected, aiming = false, 
   const readout = aiming
     ? `<g pointer-events="none"><path transform="rotate(${angle})" d="M0 -30v60" stroke="#cbdaae" opacity=".8" stroke-dasharray="2 4"/><g transform="rotate(${-rotation}) translate(0 ${(rotation ? p.x : p.y) === 0 ? 33 : -32})"><rect x="-22" y="-9" width="44" height="16" rx="4" fill="#0d1b1e" stroke="#60756a"/><text text-anchor="middle" y="3" font-size="11" fill="#f6e0aa">${screenAngle}°</text></g></g>`
     : '';
-  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${screenAngle} degrees${linked ? ', linked shaft ' + letter : ''}. Drag to aim. Arrow keys fine-tune." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}${readout}</g>`;
+  return `<g ${at} class="turnable" role="button" tabindex="0" data-piece="${i}" aria-label="${p.kind} ${coord(p)}, ${screenAngle} degrees${linked ? ', linked shaft ' + letter : ''}. Select to use the angle slider. Arrow keys fine-tune." aria-pressed="${i === selected}"><circle class="grip" r="33"/>${ring}${glyph(p, angle)}${mark}${readout}</g>`;
 }
 
 export function beamArt(lines) {

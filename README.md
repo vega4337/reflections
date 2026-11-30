@@ -4,7 +4,7 @@ The Meridian Atlas is a twelve-chamber optical puzzle. Turn mirrors, split light
 
 ## Play locally
 
-With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.0.0.1:4173/). Run `npm test` for both campaigns. The site serves plain HTML, CSS, and JavaScript modules, with no build step, dependencies, or network assets. For static hosting, publish the root HTML, CSS, and JavaScript files together.
+With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.0.0.1:4173/). Run `npm test` for both campaigns. The site serves plain HTML, CSS, and JavaScript modules, with no build step, dependencies, or network assets. For static hosting, publish the root HTML, CSS, and JavaScript files together with `apple-touch-icon.png`.
 
 ## The Meridian Atlas
 

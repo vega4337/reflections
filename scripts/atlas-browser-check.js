@@ -26,7 +26,10 @@ async (page) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await el('brief').dblclick();
   check(await page.evaluate(() => !getSelection().toString()), 'Double-clicking the instructions leaves no text selection');
-  const suppressed = await el('angle').evaluate(node => ['selectstart','contextmenu'].every(type =>
+  check(await page.locator('.tuning,#selector,#aim').count() === 0, 'No separate mirror controls');
+  const selected = page.locator('#pieces [aria-pressed="true"]');
+  const readAngle = async () => Number((await selected.getAttribute('aria-label')).match(/, ([\d.]+) degrees/)[1]);
+  const suppressed = await selected.evaluate(node => ['selectstart','contextmenu'].every(type =>
     !node.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}))));
   check(suppressed, 'Selection and copy callouts are suppressed in the game controls');
   await el('openGuide').click();
@@ -40,26 +43,26 @@ async (page) => {
       },
       [angle, radius],
     );
-  const start = Number.parseFloat(await text('angle'));
+  const start = await readAngle();
   const tip = await point(start, 21),
     small = await point(start + 3.5, 70);
   await page.mouse.move(tip.x, tip.y);
   await page.mouse.down();
   await page.mouse.move(small.x, small.y, { steps: 8 });
-  await page.waitForFunction(() => Number.parseFloat(document.querySelector('#angle').value) > 12);
+  await page.waitForFunction(() => Number(document.querySelector('[data-piece="2"]').getAttribute('aria-label').match(/, ([\d.]+) degrees/)[1]) > 12);
   check((await text('moves')) === '0', 'Dragging previews without committing');
   await page.mouse.up();
-  const end = Number.parseFloat(await text('angle'));
+  const end = await readAngle();
   check(
     end > start + 1 && end < start + 6 && (await text('moves')) === '1',
     'Mouse drag makes a small physical turn',
   );
   await page.reload();
-  check(Number.parseFloat(await text('angle')) === end, 'Fine angle persists');
+  check(await readAngle() === end, 'Fine angle persists');
   await el('undo').click();
   await page.locator('[data-piece="2"]').focus();
   await page.keyboard.press('ArrowRight');
-  check(Number.parseFloat(await text('angle')) === start + 1, 'Keyboard nudges one degree');
+  check(await readAngle() === start + 1, 'Keyboard nudges one degree');
   await el('undo').click();
   const beamPath = () => el('light').locator('path').first().getAttribute('d');
   const beforeRotation = await beamPath();
@@ -73,7 +76,7 @@ async (page) => {
   check(portrait.height>=500 && portrait.width<=390 && portrait.y+portrait.height<=844,'Portrait uses the tall play area');
   check(await beamPath()===beforeRotation,'Rotating preserves the light path');
   const portraitStart=(start+90)%180;
-  check(Number.parseFloat(await text('angle'))===portraitStart,'Dial follows the visible mirror orientation');
+  check(await readAngle()===portraitStart,'Board readout follows the visible mirror orientation');
   await page.locator('#sky').scrollIntoViewIfNeeded();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
@@ -83,7 +86,7 @@ async (page) => {
   await touch('touchStart', phoneTip);
   await touch('touchMove', phoneEnd);
   await touch('touchEnd');
-  const touchAngle = Number.parseFloat(await text('angle'));
+  const touchAngle = await readAngle();
   check(
     touchAngle > portraitStart + 4 && touchAngle < portraitStart + 10 && (await text('moves')) === '1',
     'Phone touch drag makes a seven-degree turn',
@@ -93,33 +96,46 @@ async (page) => {
   await touch('touchMove', phoneEnd);
   await touch('touchCancel');
   check(
-    Number.parseFloat(await text('angle')) === portraitStart && (await text('moves')) === '0',
+    await readAngle() === portraitStart && (await text('moves')) === '0',
     'Interrupted touch restores its initial angle',
   );
-  await cdp.detach();
-  const slider = el('aim');
-  const input = async (value) =>
-    slider.evaluate((s, v) => {
-      s.value = v;
-      s.dispatchEvent(new Event('input', { bubbles: true }));
-    }, value);
-  const commit = async () => slider.evaluate((s) => s.dispatchEvent(new Event('change', { bubbles: true })));
+
+  // Scrubbing the pivot turns a shaft by half a degree per CSS pixel.
+  // Each move starts on the board and stays within the phone viewport.
+  const grab = async () => {
+    await selected.scrollIntoViewIfNeeded();
+    const center = await selected.evaluate(node => {
+      const p = new DOMPoint(0, 0).matrixTransform(node.getScreenCTM());
+      return {x:p.x,y:p.y};
+    });
+    const initial = await readAngle();
+    await touch('touchStart',center);
+    return async target => {
+      const forward = ((Number(target) - initial + 180) % 180) * 2;
+      const x = center.x + forward;
+      await touch('touchMove', {x:x < 389 ? x : x - 360, y:center.y});
+    };
+  };
+  const commit = () => touch('touchEnd');
   const aimHint = async () => {
     await el('hint').click();
     const match = (await text('note')).match(/at ([\d.]+)°/);
     check(match, 'Hint names a physical angle');
-    await input(match[1]);
+    const move = await grab();
+    await move(match[1]);
     await commit();
   };
   await aimHint();
   await el('hint').click();
   const target = (await text('note')).match(/at ([\d.]+)°/)[1];
-  await input(target);
+  const move = await grab();
+  await move(target);
+  await page.waitForFunction(() => document.querySelector('#signal').textContent === '2 / 2 lit');
   check(
     (await text('signal')) === '2 / 2 lit' && !(await el('winDialog').isVisible()),
     'Passing the winning angle only previews',
   );
-  await input(Number(target) + 18);
+  await move(Number(target) + 18);
   await commit();
   check(!(await el('winDialog').isVisible()), 'Releasing beyond the target does not win');
   for (let i = 0; i < 12; i++) {
@@ -134,12 +150,17 @@ async (page) => {
   check((await text('chartCount')) === '12 / 12 charted', 'All completions recorded');
   await page.locator('#atlasList [data-chamber="11"]').click();
   await el('undo').click();
-  await page
-    .getByRole('button', { name: /^Select splitter/ })
-    .first()
-    .click();
-  await el('right').click();
+  const splitter = page.getByRole('button', {name: /^splitter /}).first();
+  await splitter.scrollIntoViewIfNeeded();
+  const hub = await splitter.evaluate(node=>{
+    const p=new DOMPoint(0,0).matrixTransform(node.getScreenCTM());
+    return {x:p.x,y:p.y};
+  });
+  await touch('touchStart',hub);
+  await commit();
+  check(await splitter.getAttribute('aria-pressed')==='true','Tapping the splitter selects it directly');
+  await cdp.detach();
   check((await page.locator('#links line').count()) === 1, 'Coupled splitters retain their shaft');
   check(!errors.length, errors.join(', '));
-  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions and mobile fit.';
+  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions through on-board touch drags, and mobile fit.';
 }

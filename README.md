@@ -8,7 +8,7 @@ With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.
 
 ## The Meridian Atlas
 
-Drag the end of a mirror or movable splitter to aim it. Its surface and the reflected beam move continuously on mouse and touch. Reach farther from the pivot for a finer angular adjustment, or drag sideways from the center. A tap selects an optic. The current angle appears on the board as you drag. Arrow keys nudge the selected optic by 1°, and Shift + arrow nudges by 5°.
+Tap a mirror or movable splitter, then use the angle slider below Undo and Reset to aim in 0.1° steps. You can also drag the end of the optic directly. Its surface and the reflected beam move continuously on mouse and touch. Reach farther from the pivot for a finer angular adjustment, or drag sideways from the center. The current angle appears on the board as you drag. Arrow keys nudge the selected optic by 1°, and Shift + arrow nudges by 5°.
 
 The opening chamber starts with two live beams. Send amber to the sun and blue to the crescent. Chamber two introduces a pass-through relay. Chamber three adds a counter-rotating mirror pair. Later chambers combine stops, multiple branches, reversed shafts and steerable splitters. The finale requires three receivers and a relay to stay lit at once.
 

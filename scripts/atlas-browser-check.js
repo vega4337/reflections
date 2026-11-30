@@ -26,9 +26,16 @@ async (page) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await el('brief').dblclick();
   check(await page.evaluate(() => !getSelection().toString()), 'Double-clicking the instructions leaves no text selection');
-  check(await page.locator('.tuning,#selector,#aim').count() === 0, 'No separate mirror controls');
+  check(await page.locator('.tuning,#selector').count() === 0, 'No separate mirror controls');
   const selected = page.locator('#pieces [aria-pressed="true"]');
   const readAngle = async () => Number((await selected.getAttribute('aria-label')).match(/, ([\d.]+) degrees/)[1]);
+  const slider = el('aim');
+  const checkSliderPosition = async height => {
+    const actions = await page.locator('.board-actions').boundingBox();
+    const range = await slider.boundingBox();
+    check(range.y >= actions.y + actions.height - 1 && range.y < actions.y + actions.height + 4 &&
+      range.y + range.height <= height && range.width > 100, 'Angle slider is visible directly below Undo and Reset');
+  };
   const suppressed = await selected.evaluate(node => ['selectstart','contextmenu'].every(type =>
     !node.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}))));
   check(suppressed, 'Selection and copy callouts are suppressed in the game controls');
@@ -43,6 +50,7 @@ async (page) => {
       },
       [angle, radius],
     );
+  await checkSliderPosition(860);
   const start = await readAngle();
   const tip = await point(start, 21),
     small = await point(start + 3.5, 70);
@@ -68,6 +76,7 @@ async (page) => {
   const beforeRotation = await beamPath();
   await page.setViewportSize({width:844,height:390});
   await page.evaluate(()=>scrollTo(0,0));
+  await checkSliderPosition(390);
   const landscape = await el('sky').boundingBox();
   check(landscape.height>=360 && landscape.y+landscape.height<=391, 'Landscape keeps the full board in view');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -75,6 +84,7 @@ async (page) => {
   const portrait = await el('sky').boundingBox();
   check(portrait.height>=500 && portrait.width<=390 && portrait.y+portrait.height<=844,'Portrait uses the tall play area');
   check(await beamPath()===beforeRotation,'Rotating preserves the light path');
+  await checkSliderPosition(844);
   const portraitStart=(start+90)%180;
   check(await readAngle()===portraitStart,'Board readout follows the visible mirror orientation');
   await page.locator('#sky').scrollIntoViewIfNeeded();
@@ -100,35 +110,45 @@ async (page) => {
     'Interrupted touch restores its initial angle',
   );
 
-  // Scrubbing the pivot turns a shaft by half a degree per CSS pixel.
-  // Each move starts on the board and stays within the phone viewport.
-  const grab = async () => {
-    await selected.scrollIntoViewIfNeeded();
-    const center = await selected.evaluate(node => {
-      const p = new DOMPoint(0, 0).matrixTransform(node.getScreenCTM());
-      return {x:p.x,y:p.y};
-    });
-    const initial = await readAngle();
-    await touch('touchStart',center);
-    return async target => {
-      const forward = ((Number(target) - initial + 180) % 180) * 2;
-      const x = center.x + forward;
-      await touch('touchMove', {x:x < 389 ? x : x - 360, y:center.y});
-    };
-  };
-  const commit = () => touch('touchEnd');
+  const secondMirror = page.locator('#pieces [data-piece]').nth(1);
+  const center = await secondMirror.evaluate(node => {
+    const p = new DOMPoint(0, 0).matrixTransform(node.getScreenCTM());
+    return {x:p.x, y:p.y};
+  });
+  await touch('touchStart',center);
+  await touch('touchEnd');
+  check(await secondMirror.getAttribute('aria-pressed') === 'true' && await text('moves') === '0',
+    'A tap selects another mirror without turning it');
+  const initialAngle = await readAngle();
+  check(Number(await slider.inputValue()) === initialAngle, 'Slider follows the selected mirror');
+  const track = await slider.boundingBox();
+  const trackPoint = fraction => ({x:track.x + track.width * fraction, y:track.y + track.height / 2});
+  await touch('touchStart', trackPoint(0.45));
+  await touch('touchMove', trackPoint(0.7));
+  check(await readAngle() !== initialAngle && Number(await slider.inputValue()) === await readAngle() &&
+    await text('moves') === '0', 'Sliding a finger previews the selected mirror live');
+  await touch('touchEnd');
+  check(await text('moves') === '1', 'Lifting the finger commits one adjustment');
+  await el('undo').click();
+  check(await readAngle() === initialAngle && Number(await slider.inputValue()) === initialAngle,
+    'Undo restores the mirror and thumb');
+
+  // Exercise exact hinted angles, including reversed shafts, through the same range events.
+  const move = async target => slider.evaluate((node, angle) => {
+    node.value = angle;
+    node.dispatchEvent(new Event('input', {bubbles:true}));
+  }, target);
+  const commit = () => slider.dispatchEvent('change');
   const aimHint = async () => {
     await el('hint').click();
     const match = (await text('note')).match(/at ([\d.]+)°/);
     check(match, 'Hint names a physical angle');
-    const move = await grab();
     await move(match[1]);
     await commit();
   };
   await aimHint();
   await el('hint').click();
   const target = (await text('note')).match(/at ([\d.]+)°/)[1];
-  const move = await grab();
   await move(target);
   await page.waitForFunction(() => document.querySelector('#signal').textContent === '2 / 2 lit');
   check(
@@ -157,10 +177,10 @@ async (page) => {
     return {x:p.x,y:p.y};
   });
   await touch('touchStart',hub);
-  await commit();
+  await touch('touchEnd');
   check(await splitter.getAttribute('aria-pressed')==='true','Tapping the splitter selects it directly');
   await cdp.detach();
   check((await page.locator('#links line').count()) === 1, 'Coupled splitters retain their shaft');
   check(!errors.length, errors.join(', '));
-  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions through on-board touch drags, and mobile fit.';
+  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions using the angle slider, and mobile fit.';
 }

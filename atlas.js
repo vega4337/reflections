@@ -7,7 +7,7 @@ const catalog = [
   [
     'First bearing',
     'Catch the light',
-    'Drag each mirror by its tip. Aim the amber beam at the sun and the blue beam at the crescent. Both must glow together.',
+    'Tap a mirror, then slide to aim. Aim the amber beam at the sun and the blue beam at the crescent. Both must glow together.',
   ],
   [
     'The lantern eye',
@@ -183,7 +183,7 @@ function load(i) {
     trace.solved
       ? 'Chamber recorded. Inspect the path or continue.'
       : i === 0
-        ? 'Drag a mirror tip to aim. Tap its center to select it.'
+        ? 'The slider below Undo turns the selected mirror.'
         : history.length
           ? 'Your light path has been restored.'
           : 'Tap a mirror to select it.',
@@ -203,6 +203,13 @@ function render() {
     .join('');
   if (focused !== undefined)
     $('pieces').querySelector(`[data-piece="${focused}"]`)?.focus({ preventScroll: true });
+  const optic = board.pieces[selected];
+  const angle = displayedAngle(surfaceOf(optic, turns) + rotation);
+  $('aimLabel').textContent = (optic.kind === 'splitter' ? 'Splitter ' : 'Mirror ') + coord(optic);
+  $('aim').value = angle;
+  $('aim').setAttribute('aria-valuetext', angle + ' degrees');
+  $('aim').disabled = trace.solved && !gesture;
+  $('aimDegrees').textContent = angle + '°';
   $('moves').textContent = history.length;
   $('best').textContent = best(index) ?? '—';
   $('signal').textContent = trace.lit.size + ' / ' + board.goals.length + ' lit';
@@ -345,6 +352,17 @@ function inspect(i) {
       : coord(p) + ' turns independently.',
   );
 }
+const slider = $('aim');
+slider.addEventListener('input', () => {
+  const angle = slider.valueAsNumber;
+  if (gesture?.kind === 'slider' || begin('slider', selected)) aim(angle - rotation);
+});
+for (const type of ['change', 'pointerup', 'pointercancel']) {
+  slider.addEventListener(type, () => {
+    if (gesture?.kind === 'slider') finish(type === 'pointercancel');
+  });
+}
+
 const sky = $('sky');
 const consoleArea = document.querySelector('.console');
 for (const type of ['selectstart', 'contextmenu']) {
@@ -382,7 +400,7 @@ function drag(e) {
   if (gesture?.kind !== 'board' || e.pointerId !== gesture.pointerId) return;
   const dx = e.clientX - gesture.clientX,
     dy = e.clientY - gesture.clientY;
-  if (!gesture.moved && Math.hypot(dx, dy) < 2) return;
+  if (!gesture.moved && Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 6 : 2)) return;
   gesture.moved = true;
   const p = board.pieces[gesture.i],
     pt = pointer(e);

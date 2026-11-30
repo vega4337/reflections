@@ -4,7 +4,7 @@ import { layouts } from '../atlas-layouts.js';
 import { compile, illuminate, surfaceOf } from '../atlas-optics.js';
 
 for (const [i, layout] of layouts.entries()) {
-  test('chamber ' + (i + 1) + ' has a playable solution at slider precision', () => {
+  test('chamber ' + (i + 1) + ' has a playable solution at tenth-degree precision', () => {
     const board = compile(layout),
       offsets = [...layout.start];
     assert.ok(!illuminate(board, offsets).solved);

@@ -143,10 +143,3 @@ export function beamArt(lines) {
     })
     .join('');
 }
-
-export function dialArt(angle, kind = 'mirror') {
-  let ticks = '';
-  for (let i = 0; i < 24; i++)
-    ticks += `<path transform="rotate(${i * 15})" d="M0 -31v${i % 3 === 0 ? 6 : 3}" stroke="${i % 3 === 0 ? '#a5bab0' : '#5c7771'}"/>`;
-  return `<g transform="translate(58 39)"><circle r="36" fill="#172526" stroke="#4b605a"/><circle r="32" fill="none" stroke="#394e49"/>${ticks}<path d="M-25 0h50M0 -24v48" stroke="#42534f" stroke-dasharray="2 4"/>${glyph({ kind }, angle)}</g>`;
-}

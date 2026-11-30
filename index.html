@@ -40,14 +40,8 @@
       </svg>
       <div class="board-actions"><div><button id="undo" aria-label="Undo last turn">↶ <span>Undo</span></button><button id="restart">⟲ <span>Reset</span></button></div><button id="hint"><span class="hint-star">✧</span> Hint</button></div>
     </section>
-    <aside class="panel" aria-label="Chamber controls">
+    <aside class="panel" aria-label="Chamber instructions and observation log">
       <div class="panel-section brief"><p class="overline" id="chapter"></p><h2 id="briefTitle"></h2><p id="brief"></p></div>
-      <div class="panel-section tuning"><div class="instrument-label"><h3 id="controlTitle">Mirror control</h3><span id="coord"></span></div>
-        <div class="dial-row"><svg id="dial" viewBox="0 0 116 78" aria-hidden="true"></svg><div><output id="angle"></output><small>Surface angle</small></div></div>
-        <input id="aim" type="range" min="0" max="179.9" step="0.1" aria-label="Mirror surface angle in degrees">
-        <div class="rotation"><button id="left" aria-label="Turn selected optic 1 degree counterclockwise">−1°</button><button id="right" aria-label="Turn selected optic 1 degree clockwise">+1°</button></div>
-        <div id="selector" aria-label="Select optic by coordinate"></div>
-      </div>
       <div class="panel-section log"><h3>Observation log</h3><div class="metrics"><div><b id="moves">0</b><small>Adjustments</small></div><div><b id="goalCount"></b><small>Targets</small></div><div><b id="best"></b><small>Best</small></div></div><p id="note" role="status"></p></div>
     </aside>
   </div>
@@ -56,7 +50,7 @@
 </main>
 <dialog id="atlasDialog" aria-labelledby="atlasTitle"><div class="modal-top"><p class="overline">The Meridian Atlas</p><button class="close" aria-label="Close chamber atlas">×</button></div><h2 id="atlasTitle">Chamber atlas</h2><div id="atlasList"></div><a class="archive" href="classic.html">Explore the 38 classic experiments ↗</a></dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle"><div class="modal-top"><p class="overline">Observer’s handbook</p><button class="close" aria-label="Close field guide">×</button></div><h2 id="guideTitle">Field guide</h2><p>Turn the mirrors. Bring starlight to every receiver. Light every receiver and pass through every relay on the same turn. A sun receiver takes amber light. A crescent takes blue.</p><dl>
-<dt>Turning a mirror</dt><dd>Drag either end of a mirror in an arc. You can move your finger farther out for finer control. Drag sideways from the center for small corrections. A tap selects it. The slider sets its angle to 0.1°, and the buttons or arrow keys nudge by 1°. Shift + arrow nudges by 5°. Release to confirm the alignment.</dd>
+<dt>Turning a mirror</dt><dd>Drag either end of a mirror in an arc. You can move your finger farther out for finer control. Drag sideways from the center for small corrections. A tap selects it. On a keyboard, use the arrow keys to nudge a selected mirror by 1°. Shift + arrow nudges by 5°. Release to confirm the alignment.</dd>
 <dt>Reading a reflection</dt><dd>The light reflects where it strikes the silver surface. Turning a mirror by 1° swings the outgoing beam by 2°. A ray traveling along the mirror surface continues straight.</dd>
 <dt>Splitters and relays</dt><dd>The first prism sends amber straight through and reflects blue off its bright stripe. Further splitters divide either color into two rays of the same color. In the final chapter you can turn splitters marked with a ring. A hollow diamond is a relay. It lights up when a ray passes through it.</dd>
 <dt>Linked mirrors</dt><dd>Matching letters identify mirrors on the same shaft. A minus sign marks a reversed gear. Selecting a mirror reveals its partner and the connecting shaft.</dd>

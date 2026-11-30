@@ -1,7 +1,7 @@
 import { layouts } from './atlas-layouts.js';
 import { compile, illuminate, surfaceOf } from './atlas-optics.js';
 import { normalizeAngle } from './optics.js';
-import { px, py, backdrop, glyph, boardPiece, coord, shaftLines, beamArt, dialArt } from './atlas-art.js';
+import { px, py, backdrop, glyph, boardPiece, coord, shaftLines, beamArt } from './atlas-art.js';
 
 const catalog = [
   [
@@ -52,7 +52,7 @@ const catalog = [
   [
     'Occultation',
     'Work past the stops',
-    'The splitter with a turning ring can rotate. Its transmitted ray stays on course while its reflected branch follows the dial.',
+    'The splitter with a turning ring can rotate. Its transmitted ray stays on course while its reflected branch turns with the splitter.',
   ],
   [
     'Syzygy',
@@ -157,12 +157,6 @@ function load(i) {
   $('brief').textContent = brief;
   $('footerPlate').textContent = 'Plate ' + pad(i + 1) + ' of ' + pad(boardList.length);
   $('goalCount').textContent = board.goals.length;
-  $('selector').innerHTML = controlIndices()
-    .map(
-      (j) =>
-        `<button data-select="${j}" aria-label="Select ${board.pieces[j].kind} ${coord(board.pieces[j])}">${coord(board.pieces[j])}</button>`,
-    )
-    .join('');
   const key = new Map();
   for (const p of board.pieces) {
     const label = p.prism
@@ -192,7 +186,7 @@ function load(i) {
         ? 'Drag a mirror tip to aim. Tap its center to select it.'
         : history.length
           ? 'Your light path has been restored.'
-          : 'Select a coordinate to inspect its mirror.',
+          : 'Tap a mirror to select it.',
   );
 }
 function render() {
@@ -209,15 +203,6 @@ function render() {
     .join('');
   if (focused !== undefined)
     $('pieces').querySelector(`[data-piece="${focused}"]`)?.focus({ preventScroll: true });
-  const p = board.pieces[selected],
-    angle = normalizeAngle(surfaceOf(p, turns) + rotation);
-  $('coord').textContent = coord(p);
-  $('angle').textContent = tenth(displayedAngle(angle)) + '°';
-  $('aim').value = displayedAngle(angle);
-  $('dial').innerHTML = dialArt(angle, p.kind);
-  $('controlTitle').textContent = p.kind === 'splitter' ? 'Splitter control' : 'Mirror control';
-  for (const button of $('selector').children)
-    button.setAttribute('aria-pressed', Number(button.dataset.select) === selected);
   $('moves').textContent = history.length;
   $('best').textContent = best(index) ?? '—';
   $('signal').textContent = trace.lit.size + ' / ' + board.goals.length + ' lit';
@@ -227,7 +212,6 @@ function render() {
   );
   $('undo').disabled = history.length === 0;
   $('restart').disabled = history.length === 0;
-  $('aim').disabled = $('left').disabled = $('right').disabled = trace.solved && !gesture;
   $('hint').innerHTML = trace.solved ? 'Continue →' : '<span class="hint-star">✧</span> Hint';
 }
 function renderChart() {
@@ -288,7 +272,7 @@ function finish(cancel = false) {
   note(
     coord(board.pieces[move.i]) +
       ' aligned to ' +
-      $('angle').textContent +
+      displayedAngle(surfaceOf(board.pieces[move.i], turns) + rotation) + '°' +
       '. ' +
       trace.lit.size +
       ' of ' +
@@ -434,22 +418,6 @@ $('pieces').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') inspect(i);
   else nudge(i, (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : 1));
 });
-$('selector').addEventListener('click', (e) => {
-  const button = e.target.closest('[data-select]');
-  if (button && !gesture) inspect(Number(button.dataset.select));
-});
-$('aim').addEventListener('input', (e) => {
-  const value = Number(e.target.value);
-  if (gesture?.kind === 'slider' || begin('slider', selected)) aim(value - rotation);
-});
-$('aim').addEventListener('change', () => {
-  if (gesture?.kind === 'slider') finish();
-});
-$('aim').addEventListener('pointercancel', () => {
-  if (gesture?.kind === 'slider') finish(true);
-});
-$('left').onclick = () => nudge(selected, -1);
-$('right').onclick = () => nudge(selected, 1);
 $('undo').onclick = undo;
 $('restart').onclick = () => {
   saved.logs[index] = [];

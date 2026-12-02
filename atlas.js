@@ -64,8 +64,45 @@ const catalog = [
     'Close the atlas',
     'Both splitters share a shaft. Rotate either to steer two reflected branches at once, then align the three geared mirror pairs.',
   ],
+  [
+    'Twin suns',
+    'Divide both colors',
+    'Two suns need amber and two crescents need blue. Follow each color from the prism to its own splitter. Those two splitters turn together.',
+  ],
+  [
+    'Mutual eclipse',
+    'Sight through the relays',
+    'Each color has a relay on its way to a receiver. Use the diamonds to sight those paths, then follow the other two branches to their targets.',
+  ],
+  [
+    'Libration',
+    'Balance the forks',
+    'The splitters at D2 and G4 turn in opposite directions. Trace the ray that goes straight through each one before aiming the reflected rays.',
+  ],
+  [
+    'Amber cascade',
+    'Find the third sun',
+    'The relay at G5 sits between two amber splitters. Once it glows, follow its beam to the second splitter and use both rays to reach the remaining suns.',
+  ],
+  [
+    'The lunar ladder',
+    'Trace the three crescents',
+    'Blue splits at C2 and again at C5. Turning C2 also moves the mirror at F2. Watch where that mirror sends the last blue branch.',
+  ],
+  [
+    'Grand conjunction',
+    'Hold ten targets',
+    'Each color must reach three receivers. The first pair of forks turns together. The next pair turns in opposite directions. Use the four relays to track which paths hold.',
+  ],
 ];
-const chapters = ['First light', 'Divided light', 'Orbital mechanics', 'Deep sky'];
+const chapters = [
+  ['I', 'First light'],
+  ['II', 'Divided light'],
+  ['III', 'Orbital mechanics'],
+  ['IV', 'Deep sky'],
+  ['V', 'Double stars'],
+  ['VI', 'Outer limits'],
+];
 const boardList = layouts.map(compile);
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -151,8 +188,7 @@ function load(i) {
   const [name, title, brief] = catalog[i];
   $('chamberTag').textContent = 'Chamber ' + pad(i + 1);
   $('chamberTitle').textContent = name;
-  $('chapter').textContent =
-    'Chapter ' + ['I', 'II', 'III', 'IV'][Math.floor(i / 3)] + ' / ' + chapters[Math.floor(i / 3)];
+  $('chapter').textContent = 'Chapter ' + chapters[Math.floor(i / 3)].join(' / ');
   $('briefTitle').textContent = title;
   $('brief').textContent = brief;
   $('footerPlate').textContent = 'Plate ' + pad(i + 1) + ' of ' + pad(boardList.length);
@@ -225,7 +261,8 @@ function renderChart() {
   const count = boardList.filter((_, i) => best(i) !== null).length;
   $('chartCount').textContent = pad(count) + ' / ' + pad(boardList.length) + ' charted';
   const heights = [38, 32, 36, 20, 24, 14, 21, 18, 29, 22, 26, 12];
-  const positions = heights.map((y, i) => [15 + 30 * i, y + 6]);
+  const positions = catalog.map((_, i) => [15 + 30 * i, heights[i % heights.length] + 6]);
+  const chartWidth = 30 * positions.length;
   const stars = positions
     .map(([x, y], i) => {
       const color = i === index ? '#f4c47b' : best(i) !== null ? '#bddbca' : '#8c9e99';
@@ -233,7 +270,7 @@ function renderChart() {
     })
     .join('');
   $('chart').innerHTML =
-    `<svg viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true"><path d="M0 51h360" stroke="#687970" stroke-dasharray="1 7" opacity=".6"/><polyline points="${positions.map((a) => a.join(',')).join(' ')}" fill="none" stroke="#7b897c" stroke-width=".8"/>${stars}</svg>` +
+    `<svg viewBox="0 0 ${chartWidth} 58" preserveAspectRatio="none" aria-hidden="true"><path d="M0 51h${chartWidth}" stroke="#687970" stroke-dasharray="1 7" opacity=".6"/><polyline points="${positions.map((a) => a.join(',')).join(' ')}" fill="none" stroke="#7b897c" stroke-width=".8"/>${stars}</svg>` +
     catalog
       .map(
         ([name], i) =>
@@ -243,7 +280,7 @@ function renderChart() {
   $('atlasList').innerHTML = catalog
     .map(
       ([name], i) =>
-        (i % 3 === 0 ? `<h3>${chapters[i / 3]}</h3>` : '') +
+        (i % 3 === 0 ? `<h3>${chapters[i / 3][1]}</h3>` : '') +
         `<button data-chamber="${i}" ${i === index ? 'aria-current="step"' : ''}><span>${pad(i + 1)}</span>${name}<b aria-label="${best(i) === null ? 'Unsolved' : 'Completed'}">${best(i) === null ? '' : '✦'}</b></button>`,
     )
     .join('');

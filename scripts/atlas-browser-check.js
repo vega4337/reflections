@@ -24,6 +24,14 @@ async (page) => {
   });
   await page.reload();
   await page.setViewportSize({ width: 1280, height: 860 });
+  const chambers = page.locator('#atlasList [data-chamber]');
+  const chamberCount = await chambers.count();
+  check(chamberCount === 18 && await page.locator('#chart svg g').count() === chamberCount,
+    'The chamber atlas and star chart include all eighteen chambers');
+  await page.locator('#chart [data-chamber="12"]').click();
+  check(await text('chapter') === 'Chapter V / Double stars' && await text('chamberTitle') === 'Twin suns',
+    'The first new chamber opens from the star chart');
+  await page.locator('#chart [data-chamber="0"]').click();
   await el('brief').dblclick();
   check(await page.evaluate(() => !getSelection().toString()), 'Double-clicking the instructions leaves no text selection');
   check(await page.locator('.tuning,#selector').count() === 0, 'No separate mirror controls');
@@ -158,16 +166,29 @@ async (page) => {
   await move(Number(target) + 18);
   await commit();
   check(!(await el('winDialog').isVisible()), 'Releasing beyond the target does not win');
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < chamberCount; i++) {
+    if (i === 12) {
+      check(await text('chartCount') === '12 / 18 charted' && await text('moves') === '0',
+        'The original campaign leads into a fresh thirteenth chamber');
+      await aimHint();
+      await page.reload();
+      check(await text('chamberTag') === 'Chamber 13' && await text('moves') === '1' &&
+        await text('chartCount') === '12 / 18 charted', 'New progress and original completions survive reload');
+    }
     for (let j = 0; j < 14 && !(await el('winDialog').isVisible()); j++) await aimHint();
     check(await el('winDialog').isVisible(), 'Chamber ' + (i + 1) + ' is solvable with fine controls');
+    if (i === chamberCount - 1) {
+      check(await text('winTitle') === 'Atlas complete.' && await text('signal') === '10 / 10 lit',
+        'Solving Grand conjunction completes the atlas with all ten targets lit');
+    }
     check(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'No mobile overflow',
     );
     await el('next').click();
   }
-  check((await text('chartCount')) === '12 / 12 charted', 'All completions recorded');
+  check((await text('chartCount')) === '18 / 18 charted' && await el('atlasDialog').isVisible(),
+    'The finale returns to the completed atlas');
   await page.locator('#atlasList [data-chamber="11"]').click();
   await el('undo').click();
   const splitter = page.getByRole('button', {name: /^splitter /}).first();
@@ -182,5 +203,5 @@ async (page) => {
   await cdp.detach();
   check((await page.locator('#links line').count()) === 1, 'Coupled splitters retain their shaft');
   check(!errors.length, errors.join(', '));
-  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 12 solutions using the angle slider, and mobile fit.';
+  return 'PASS: real mouse input, emulated touch contact and cancellation, continuous preview, undo, save migration, all 18 solutions using the angle slider, and mobile fit.';
 }

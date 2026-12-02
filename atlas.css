@@ -141,7 +141,7 @@ h1 span {
   color: var(--gold);
 }
 .sky-map {
-  width: min(26%, 300px);
+  width: min(36%, 450px);
 }
 .map-meta {
   justify-content: space-between;

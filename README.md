@@ -1,6 +1,6 @@
 # Reflections
 
-The Meridian Atlas is a twelve-chamber optical puzzle. Turn mirrors, split light, and illuminate every receiver and relay at once. The Classic Lab contains the original 38 free-angle experiments and uses its existing progress save.
+The Meridian Atlas is an eighteen-chamber optical puzzle. Turn mirrors, split light, and illuminate every receiver and relay at once. The Classic Lab contains the original 38 free-angle experiments and uses its existing progress save.
 
 ## Play locally
 
@@ -10,7 +10,9 @@ With Node.js 20 or newer, run `npm start` and open [the observatory](http://127.
 
 Tap a mirror or movable splitter, then use the angle slider below Undo and Reset to aim in 0.1° steps. You can also drag the end of the optic directly. Its surface and the reflected beam move continuously on mouse and touch. Reach farther from the pivot for a finer angular adjustment, or drag sideways from the center. The current angle appears on the board as you drag. Arrow keys nudge the selected optic by 1°, and Shift + arrow nudges by 5°.
 
-The opening chamber starts with two live beams. Send amber to the sun and blue to the crescent. Chamber two introduces a pass-through relay. Chamber three adds a counter-rotating mirror pair. Later chambers combine stops, multiple branches, reversed shafts and steerable splitters. The finale requires three receivers and a relay to stay lit at once.
+The opening chamber starts with two live beams. Send amber to the sun and blue to the crescent. Chamber two introduces a pass-through relay. Chamber three adds a counter-rotating mirror pair. Later chambers combine stops, multiple branches, reversed shafts and steerable splitters.
+
+In **Double stars** (chambers 13–15), each color splits between two receivers. By the third chamber, the two splitters turn in opposite directions and three relays mark the paths. **Outer limits** (chambers 16–18) introduces a third receiver on amber, then on blue. The final chamber, **Grand conjunction**, asks you to light three suns, three crescents and four relays at once.
 
 One uninterrupted drag counts as one adjustment. Undo restores the previous angle, including any linked optics. Hints name a surface angle on a verified route. The atlas accepts any alignment that lights all targets. It saves your position and best adjustment count on this device. Existing preview saves migrate for the nine chambers whose layouts carry over.
 
@@ -18,7 +20,7 @@ One uninterrupted drag counts as one adjustment. Undo restores the previous angl
 
 The continuous tracer reuses the classic game's reflection and intersection functions. It follows rays from their actual impact points to a finite silver surface, the edge of a relay or stop, a receiver, or the chart boundary. At the first prism the transmitted branch is amber and the reflected branch is blue. Subsequent splitters preserve the incident color. The tracer tracks position, direction, last optic, and spectral band to terminate repeated paths. A segment budget bounds near-parallel cavities.
 
-Every chamber has a tested solution reachable with direct aiming. Tests also cover off-center impacts, fractional shaft gearing, spectral filters, occlusion, cycles and 2,400 randomized free-angle configurations. Continuous aiming admits a range of valid winning angles. The adjustment count records how the player arrived there.
+Every chamber has a tested solution reachable with direct aiming. Tests also cover off-center impacts, fractional shaft gearing, spectral filters, occlusion, cycles and 200 randomized free-angle configurations per chamber. Continuous aiming admits a range of valid winning angles. The adjustment count records how the player arrived there.
 
 ## Classic Lab
 
